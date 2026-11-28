@@ -12,6 +12,7 @@ FIG_SIZE_SQUARE = (7.5, 7.5)
 
 SIGMA_ORIGINAL_MPA = 9.9
 HEAL_TIME_H = 12.0
+R_GAS_J_PER_MOL_K = 8.314
 
 # Measured recovered strength after 12 h heal, then tensile test
 DATA_C = np.array([25.0, 40.0, 60.0])
@@ -92,6 +93,104 @@ def save_tau_plot(
     plt.close(fig)
 
 
+def save_ln_tau_vs_inv_T_plot(
+    T_k: np.ndarray,
+    tau_h: np.ndarray,
+    *,
+    outfile: str,
+) -> tuple[float, float, float]:
+    """ln(τ_heal) vs 1/T (K⁻¹) with least-squares line through the three points."""
+    inv_T = 1.0 / T_k
+    ln_tau = np.log(tau_h)
+    slope, intercept = np.polyfit(inv_T, ln_tau, 1)
+    ea_kj_mol = slope * R_GAS_J_PER_MOL_K / 1000.0
+
+    inv_T_line = np.linspace(inv_T.min() * 0.998, inv_T.max() * 1.002, 100)
+    ln_tau_line = slope * inv_T_line + intercept
+
+    fig, ax = plt.subplots(figsize=FIG_SIZE_SQUARE)
+
+    ax.plot(
+        inv_T_line,
+        ln_tau_line,
+        "-",
+        color="#1f77b4",
+        linewidth=2,
+        label=(
+            rf"Arrhenius fit ($E_a \approx {ea_kj_mol:.0f}$ kJ mol$^{{-1}}$)"
+        ),
+        zorder=2,
+    )
+    ax.plot(
+        inv_T,
+        ln_tau,
+        "o",
+        color="#9467bd",
+        linewidth=0,
+        markersize=11,
+        markeredgecolor="black",
+        markeredgewidth=0.8,
+        label=rf"$\tau_{{heal}}$ from 12 h η ($\sigma_0$ = {SIGMA_ORIGINAL_MPA} MPa)",
+        zorder=3,
+    )
+
+    for x_i, tk, tc, tau, eta in zip(
+        inv_T, T_k, DATA_C, tau_h, ETA_FRACTION
+    ):
+        ax.annotate(
+            f"{tk:.2f} K ({tc:.0f} °C)\n"
+            + rf"$\tau_{{heal}}$ ≈ {tau:.1f} h\n"
+            + rf"$\ln\tau$ = {np.log(tau):.2f}",
+            (x_i, np.log(tau)),
+            textcoords="offset points",
+            xytext=(10, 6),
+            fontsize=9,
+            ha="left",
+            va="bottom",
+        )
+
+    ax.set_xlabel(r"$1/T$ (K$^{-1}$)")
+    ax.set_ylabel(r"$\ln \tau_{\mathrm{heal}}$ ($\tau_{\mathrm{heal}}$ in h)")
+    ax.set_title(
+        r"Arrhenius plot: $\ln \tau_{\mathrm{heal}}$ vs $1/T$"
+        "\n"
+        rf"($E_a \approx {ea_kj_mol:.0f}$ kJ mol$^{{-1}}$ from fit slope)"
+    )
+    ax.grid(True, alpha=0.35)
+    ax.legend(loc="upper left", framealpha=0.95)
+
+    ea_box = (
+        rf"$E_a \approx {ea_kj_mol:.0f}\ \mathrm{{kJ\,mol^{{-1}}}}$"
+        "\n"
+        rf"$E_a = \dfrac{{\mathrm{{d}}(\ln\tau)}}{{\mathrm{{d}}(1/T)}}\,R$"
+        "\n"
+        rf"$= ({slope:.0f}\ \mathrm{{K}})\times"
+        rf"({R_GAS_J_PER_MOL_K:.2f}\ \mathrm{{J\,mol^{{-1}}K^{{-1}}}})$"
+    )
+    ax.text(
+        0.97,
+        0.35,
+        ea_box,
+        transform=ax.transAxes,
+        ha="right",
+        va="top",
+        fontsize=11,
+        bbox=dict(boxstyle="round,pad=0.55", facecolor="#fff8dc", edgecolor="#1f77b4", linewidth=1.5),
+    )
+
+    fit_note = (
+        rf"Least-squares: ln τ = {intercept:.2f} + ({slope:.1f}) (1/T);"
+        rf" Arrhenius activation energy E_a ≈ {ea_kj_mol:.0f} kJ mol⁻¹."
+        " Three points @ 25, 40, 60 °C (Jin et al., Fig. 4d)."
+    )
+    fig.text(0.5, 0.02, fit_note, ha="center", fontsize=8.5, color="#444444")
+
+    fig.tight_layout(rect=(0, 0.09, 1, 1))
+    fig.savefig(outfile, dpi=160)
+    plt.close(fig)
+    return slope, intercept, ea_kj_mol
+
+
 def main() -> None:
     tau_h = np.array([tau_heal_from_eta(HEAL_TIME_H, e) for e in ETA_FRACTION])
     data_k = DATA_C + 273.15
@@ -125,7 +224,19 @@ def main() -> None:
             f"{tc:6.1f} | {tk:7.2f} | {100 * eta:6.1f} | "
             f"{sig:13.2f} | {tau:10.2f}"
         )
-    print(f"\nSaved {out_c}\nSaved {out_k}")
+    out_arr = "plastic_man_recovery_pu_ln_tau_vs_inv_T.png"
+    slope, intercept, ea_kj_mol = save_ln_tau_vs_inv_T_plot(
+        data_k, tau_h, outfile=out_arr
+    )
+
+    print(f"\nSaved {out_c}\nSaved {out_k}\nSaved {out_arr}")
+    print(
+        f"\nArrhenius-style fit (ln τ vs 1/T, T in K, τ in h):\n"
+        f"  slope     = {slope:.4f} K\n"
+        f"  intercept = {intercept:.4f}\n"
+        f"  E_a       ≈ {ea_kj_mol:.1f} kJ mol⁻¹\n"
+        f"  ln τ = {intercept:.4f} + ({slope:.4f}) / T"
+    )
 
 
 if __name__ == "__main__":
