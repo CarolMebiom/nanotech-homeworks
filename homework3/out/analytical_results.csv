@@ -1,0 +1,6 @@
+label,Keff_J_m3,Dc_mJ_m2,D_over_Dc,skyrmion_diameter_nm,predicted_state
+wall (max Keff),34302.87306969287,1.3339831870372756,0.93,193,"skyrmion survives (Q = -1, metastable)"
+floor (Keff/2),17151.436534846434,0.9432685575429002,1.315,inf,no isolated skyrmion (D > Dc: expands to stripe/spiral or annihilates)
+goal (Keff/4),8575.718267423217,0.6669915935186378,1.859,inf,no isolated skyrmion (D > Dc: expands to stripe/spiral or annihilates)
+hole (Keff=0),0.0,,,inf,no skyrmion (in-plane or magnetically dead)
+negative (Keff<0),-8575.718267423217,,,inf,no skyrmion (in-plane or magnetically dead)
