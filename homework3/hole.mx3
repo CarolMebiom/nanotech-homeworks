@@ -1,0 +1,16 @@
+// homework3 phase diagram: SAF skyrmion at Keff = 0.000000e+00 J/m^3 (hole (Keff=0))
+SetGridSize(256, 256, 1)
+SetCellSize(4.0e-09, 4.0e-09, 1e-9)
+SetGeom(Circle(1.0e-06))
+Msat  = 1.43e6                  // A/m
+Aex   = 32e-12                  // J/m, SAF pair (2x single layer)
+Dind  = 1.24e-3                 // J/m^2, SAF pair (2x single layer)
+Ku1   = 0.000000e+00              // effective anisotropy
+AnisU = vector(0, 0, 1)
+alpha = 0.3
+m = NeelSkyrmion(1, -1)         // core down in an up background
+TableAdd(ext_topologicalcharge)
+TableAdd(mz)
+minimize()
+TableSave()
+save(m)
