@@ -10,7 +10,8 @@ AnisU = vector(0, 0, 1)
 alpha = 0.5
 m = NeelSkyrmion(1, -1)         // core down in an up background
 TableAdd(ext_topologicalcharge)   // <mz> is computed from the .ovf in section 4
-run(2e-9)                       // bounded damped relaxation: minimize() can stall
+run(2e-9)                    // bounded damped relaxation: minimize() can stall
                                 // for a long time near the stripe phase (D/Dc > 1)
+
 TableSave()
 save(m)
