@@ -9,8 +9,7 @@ Ku1   = -8.575718e+03              // effective anisotropy
 AnisU = vector(0, 0, 1)
 alpha = 0.3
 m = NeelSkyrmion(1, -1)         // core down in an up background
-TableAdd(ext_topologicalcharge)
-TableAdd(mz)
+TableAdd(ext_topologicalcharge)   // <mz> is computed from the .ovf in section 4
 minimize()
 TableSave()
 save(m)
