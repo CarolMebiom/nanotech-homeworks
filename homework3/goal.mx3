@@ -7,9 +7,10 @@ Aex   = 32e-12                  // J/m, SAF pair (2x single layer)
 Dind  = 1.24e-3                 // J/m^2, SAF pair (2x single layer)
 Ku1   = 1.293424e+06              // material K; mumax3 adds demag (-mu0*Ms^2/2) -> Keff = 8.575718e+03
 AnisU = vector(0, 0, 1)
-alpha = 0.3
+alpha = 0.5
 m = NeelSkyrmion(1, -1)         // core down in an up background
 TableAdd(ext_topologicalcharge)   // <mz> is computed from the .ovf in section 4
-minimize()
+run(2e-9)                       // bounded damped relaxation: minimize() can stall
+                                // for a long time near the stripe phase (D/Dc > 1)
 TableSave()
 save(m)
