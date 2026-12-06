@@ -4,3 +4,4 @@ floor (Keff/2),17.151436534846436,0.01335,1.315,inf,no isolated skyrmion (D > Dc
 goal (Keff/4),8.575718267423218,0.00667,1.859,inf,no isolated skyrmion (D > Dc: stripe/spiral or annihilation)
 hole (Keff=0),0.0,0.0,,inf,no skyrmion (in-plane / magnetically dead)
 negative (Keff<0),-8.575718267423218,-0.00667,,inf,no skyrmion (in-plane / magnetically dead)
+Dc_boundary (D=Dc),29.63965571702148,0.02307,1.0,inf,boundary D = Dc: skyrmion diameter diverges (skyrmion/stripe transition)
