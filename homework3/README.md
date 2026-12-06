@@ -21,7 +21,8 @@ Open `homework3.ipynb` in Google Colab (GPU runtime), run all cells:
 - cells 3–5: the **mumax3 phase diagram** — one `.mx3` per anisotropy level, Néel skyrmion
   + `minimize()` per the Week-3 lecture, then Q / radius / ⟨mz⟩ vs Keff → `out/phase_diagram.png`.
 
-First result: the skyrmion survives only near the wall's max Keff (D/Dc = 0.93 < 1);
+First result: the skyrmion survives only near the wall's max Keff (D/Dc = 0.93 < 1,
+d ≈ 224 nm via `d ≈ 2.7·Δ/√(1−(D/Dc)²)`);
 at floor Keff/2, D/Dc = 1.31 > 1 — no isolated skyrmion. The anisotropy window is narrow.
 
 ## Files
