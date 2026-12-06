@@ -1,11 +1,11 @@
-// homework3 phase diagram: SAF skyrmion at Keff = 1.715144e+04 J/m^3 (floor (Keff/2))
+// homework3 phase diagram: SAF skyrmion at Keff = 2.960000e+04 J/m^3 (floor (29.6))
 SetGridSize(256, 256, 1)
 SetCellSize(4.0e-09, 4.0e-09, 1e-9)
 SetGeom(Circle(1.0e-06))
 Msat  = 1.43e6                  // A/m
 Aex   = 32e-12                  // J/m, SAF pair (2x single layer)
 Dind  = 1.24e-3                 // J/m^2, SAF pair (2x single layer)
-Ku1   = 1.302000e+06              // material K; mumax3 adds demag (-mu0*Ms^2/2) -> Keff = 1.715144e+04
+Ku1   = 1.314449e+06              // material K; mumax3 adds demag (-mu0*Ms^2/2) -> Keff = 2.960000e+04
 AnisU = vector(0, 0, 1)
 alpha = 0.5
 m = NeelSkyrmion(1, -1)         // core down in an up background
