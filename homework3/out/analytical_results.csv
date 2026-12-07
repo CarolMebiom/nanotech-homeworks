@@ -1,7 +1,7 @@
 label,Keff_kJ_m3,quality_factor_2Keff_mu0Ms2,D_over_Dc,d_sk_nm,predicted_state
-wall (max Keff),34.30287306969287,0.0267,0.93,224,"skyrmion survives (Q = -1, metastable)"
-floor (29.6),29.6,0.02304,1.001,inf,boundary D = Dc: skyrmion diameter diverges (skyrmion/stripe transition)
+wall (max),34.30287306969287,0.0267,0.93,224,"skyrmion survives (Q = -1, metastable)"
+floor,32.58772941620823,0.02536,0.954,281,"skyrmion survives (Q = -1, metastable)"
+goal,30.87258576272358,0.02403,0.98,435,"skyrmion survives (Q = -1, metastable)"
 Dc_boundary (D=Dc),29.63965571702148,0.02307,1.0,inf,boundary D = Dc: skyrmion diameter diverges (skyrmion/stripe transition)
-goal (Keff/4),8.575718267423218,0.00667,1.859,inf,no isolated skyrmion (D > Dc: stripe/spiral or annihilation)
-hole (Keff=0),0.0,0.0,,inf,no skyrmion (in-plane / magnetically dead)
-negative (Keff<0),-8.575718267423218,-0.00667,,inf,no skyrmion (in-plane / magnetically dead)
+hole (K=0),0.0,0.0,,inf,no skyrmion (in-plane / magnetically dead)
+negative (K<0),-8.575718267423218,-0.00667,,inf,no skyrmion (in-plane / magnetically dead)
