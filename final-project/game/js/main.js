@@ -2,6 +2,7 @@
 import { showScene } from "./core/scenes.js";
 import { loadProgress } from "./core/state.js";
 import { startBackground } from "./bg/background.js";
+import "./scenes/codex.js";
 
 loadProgress();
 startBackground(document.getElementById("bg"));

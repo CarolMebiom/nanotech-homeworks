@@ -24,6 +24,13 @@ export function isUnlocked(missionIndex) {
   return missionIndex < progress.unlocked;
 }
 
+// Pure derived view of a mission card: COMPLETE / READY / LOCKED.
+export function missionStatus(progress, missionIndex) {
+  if (progress.completed[missionIndex]) return { label: "COMPLETE", cls: "green" };
+  if (missionIndex < progress.unlocked) return { label: "READY", cls: "orange" };
+  return { label: "LOCKED", cls: "purple" };
+}
+
 export function loadProgress() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);

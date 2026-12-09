@@ -5,6 +5,7 @@ import {
   getProgress,
   isUnlocked,
   loadProgress,
+  missionStatus,
   nextUnlocked,
   resetProgress,
   saveProgress,
@@ -95,5 +96,37 @@ describe("state with broken localStorage (in-memory fallback)", () => {
     resetProgress();
     expect(getProgress()).toEqual(defaultProgress());
     vi.restoreAllMocks();
+  });
+});
+
+describe("missionStatus transitions", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetProgress();
+  });
+
+  it("fresh progress: mission 0 READY, others LOCKED", () => {
+    const p = getProgress();
+    expect(missionStatus(p, 0)).toEqual({ label: "READY", cls: "orange" });
+    expect(missionStatus(p, 1)).toEqual({ label: "LOCKED", cls: "purple" });
+    expect(missionStatus(p, 2)).toEqual({ label: "LOCKED", cls: "purple" });
+  });
+
+  it("completing mission 0: it becomes COMPLETE and mission 1 becomes READY", () => {
+    completeMission(0);
+    const p = getProgress();
+    expect(missionStatus(p, 0)).toEqual({ label: "COMPLETE", cls: "green" });
+    expect(missionStatus(p, 1)).toEqual({ label: "READY", cls: "orange" });
+    expect(missionStatus(p, 2)).toEqual({ label: "LOCKED", cls: "purple" });
+  });
+
+  it("completing all missions: everything COMPLETE", () => {
+    completeMission(0);
+    completeMission(1);
+    completeMission(2);
+    const p = getProgress();
+    for (let i = 0; i < 3; i++) {
+      expect(missionStatus(p, i)).toEqual({ label: "COMPLETE", cls: "green" });
+    }
   });
 });
