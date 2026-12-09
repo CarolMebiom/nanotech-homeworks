@@ -6,13 +6,17 @@ steps, so Carolina can follow and learn the codebase one PR at a time.
 ## Ground rules
 
 - Build the PRs **in order**, **one at a time**. Create a PR, explain it, wait for review
-  and merge before starting the next. Never push to `main` directly.
+  and merge before starting the next. Never push to `main` directly. Open every PR
+  **without requesting reviewers**: Carolina reviews solo. She reviews by commenting on the
+  PR with her understanding of it; when she asks you to read her comment, verify it against
+  the actual changes, confirm what is right, correct what is wrong, and only start the next
+  PR after she merges. Never merge yourself.
 - Hard cap: **fewer than 200 changed lines of game code per PR** (additions + deletions
   across `js/`, `styles/`, `index.html`, configs, and workflows). **Tests, README, and
   documentation do not count** toward the cap, so every PR can carry its full test coverage
   and docs. Where a step below is marked "likely needs a split", split it
   (e.g. PR-09a / PR-09b) and say so.
-- CI must be green before review is requested.
+- CI must be green before the PR is opened.
 - Every PR description uses the template below, written as a teaching walkthrough.
 
 ## PR description template
