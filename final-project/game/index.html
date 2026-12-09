@@ -4,12 +4,30 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>NANO: Kill Switch</title>
+    <link rel="stylesheet" href="styles/tokens.css" />
+    <link rel="stylesheet" href="styles/base.css" />
+    <link rel="stylesheet" href="styles/windows.css" />
+    <link rel="stylesheet" href="styles/screens.css" />
   </head>
   <body>
-    <!-- PR-01 placeholder: real screen markup arrives with PR-02 and later. -->
-    <main id="app">
-      <h1>NANO: Kill Switch</h1>
-      <p>Project scaffolded. Game screens coming soon.</p>
-    </main>
+    <canvas id="bg"></canvas>
+
+    <div id="ui">
+      <!-- ============ SCREEN: TITLE ============ -->
+      <!-- Remaining screens (hub, missions, level, ...) arrive with PR-02b. -->
+      <div class="screen active" id="screen-title">
+        <div class="window">
+          <div class="game-title">NANO: KILL SWITCH</div>
+          <div class="game-sub">a nanophysics infiltration</div>
+          <div class="title-menu">
+            <button class="btn primary" id="btn-continue" style="display: none">CONTINUE</button>
+            <button class="btn primary" id="btn-new">NEW MISSION</button>
+            <button class="btn" id="btn-howto-title">HOW TO PLAY</button>
+            <button class="btn" id="btn-credits-title">CREDITS</button>
+          </div>
+          <div class="footnote">three nodes // three phenomena <span class="blink">▮</span></div>
+        </div>
+      </div>
+    </div>
   </body>
 </html>
