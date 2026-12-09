@@ -1,0 +1,16 @@
+/* ============================================================
+   ART STYLE TOKENS: change the whole game's look from this file.
+   Nothing else in the codebase hardcodes a color or font.
+   ============================================================ */
+:root {
+  --bg: #050b14;
+  --panel: rgba(9, 20, 36, 0.94);
+  --line: #1c3a5c;
+  --ink: #d7ecff;
+  --dim: #6f8cab;
+  --cyan: #35e0ff; /* player / tech */
+  --orange: #ff8a3d; /* HELIOS / enemy */
+  --green: #4fd58a; /* success */
+  --purple: #a06de0; /* locked / classified */
+  --mono: ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}

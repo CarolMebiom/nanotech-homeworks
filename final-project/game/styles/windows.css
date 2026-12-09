@@ -1,0 +1,88 @@
+/* Window chrome: every panel in the game uses .window, .btn and .tag. */
+.window {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow:
+    0 0 30px rgba(53, 224, 255, 0.07),
+    inset 0 0 60px rgba(53, 224, 255, 0.02);
+}
+
+.window-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  letter-spacing: 0.18em;
+  font-size: 12px;
+  color: var(--cyan);
+  text-transform: uppercase;
+}
+
+.window-body {
+  padding: 20px 24px 24px;
+}
+
+.btn {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 11px 18px;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  box-shadow: 0 0 14px rgba(53, 224, 255, 0.25);
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.btn.primary {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.btn.danger {
+  border-color: var(--orange);
+  color: var(--orange);
+}
+
+.btn.small {
+  padding: 6px 12px;
+  font-size: 11px;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  padding: 3px 9px;
+  border: 1px solid var(--purple);
+  color: var(--purple);
+  text-transform: uppercase;
+}
+
+.tag.cyan {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.tag.orange {
+  border-color: var(--orange);
+  color: var(--orange);
+}
+
+.tag.green {
+  border-color: var(--green);
+  color: var(--green);
+}
