@@ -1,8 +1,6 @@
 ---
-name: |
-  nanotech-game-coding
-description: |
-  Load when building, reviewing, or extending the nanotech final-project browser game (working title NANO Kill Switch) in any coding session such as Vibe Code. Covers the repo location (carolmebiom/nanotech-homeworks/final-project/game), the small-PR review workflow with mandatory tests, CI/CD deploying to GitHub Pages, the modular JS architecture, the art direction, the story and level design, the ordered PR build plan, and the hard rule that the AI only writes code while the physics belongs to the human team.
+name: "nanotech-game-coding"
+description: "Load when building, reviewing, or extending the nanotech final-project browser game (working title NANO Kill Switch) in any coding session such as Vibe Code. Covers the repo location (carolmebiom/nanotech-homeworks/final-project/game), the small-PR review workflow with mandatory tests, CI/CD deploying to GitHub Pages, the modular JS architecture, the art direction, the story and level design, the ordered PR build plan, and the hard rule that the AI only writes code while the physics belongs to the human team."
 ---
 
 # Nanotech Final Project Game: NANO: Kill Switch
