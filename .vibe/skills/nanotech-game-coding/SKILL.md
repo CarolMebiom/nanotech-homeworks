@@ -27,15 +27,16 @@ Before writing any feature, read `project-context.md` (concept, story, art, miss
    (additions + deletions across `js/`, `styles/`, `index.html`, configs, and workflows)
    and contains exactly one feature or theme. Test files, the README, and other
    documentation are **exempt** from the 200-line cap: a feature ships with its full test
-   coverage and docs without inflating the review. Never stack features. Create the PR,
-   explain it, then stop and wait for review and merge before starting the next PR.
-   Never push to `main` directly; always branch + PR.
+   coverage and docs without inflating the review. Never stack features. Create the PR
+   **without requesting any reviewer**, explain it, then stop and wait for Carolina to
+   review and merge before starting the next PR. Never push to `main` directly; always
+   branch + PR, and never merge: Carolina merges.
 3. **Explain every change clearly.** Every PR description follows the template in
    `pr-plan.md` (What / Why / How it works / How to verify / Review focus / Tests). Write the
    walkthrough as if teaching: the reviewer (Carolina) is learning the codebase through these
    PRs, so name every file, say what each piece does, and why it lives where it does.
 4. **Tests with every feature.** Every PR that adds JavaScript logic adds or extends Vitest
-   tests in `tests/` (structure mirrors `js/`). CI must be green before review is requested.
+   tests in `tests/` (structure mirrors `js/`). CI must be green before the PR is opened.
    Pure CSS/HTML PRs at minimum add a smoke test (e.g. stylesheets referenced by
    `index.html` exist).
 5. **Modular organization.** Never dump everything into one file. Follow the folder
@@ -51,6 +52,12 @@ Before writing any feature, read `project-context.md` (concept, story, art, miss
   without asking.
 - After the plan is exhausted, every new feature follows the same rhythm: propose the split,
   agree, then one PR at a time.
+- **Solo review protocol.** Carolina is the sole owner and reviewer: PRs are opened with
+  **no reviewer requests**. She reviews by commenting on the PR with her own understanding
+  of it, then asks you to read her comment. When she does, read the PR conversation, verify
+  her understanding against the actual changes, and reply honestly: confirm what she got
+  right and gently correct what she did not, pointing to the exact file or line. Do not
+  merge; Carolina merges after the exchange. Do not start the next PR until she merges.
 - Story and mission text live in `js/content/` config files: changing words never requires
   touching engine code.
 - The whole look is CSS custom properties in `styles/tokens.css`; retheming never touches JS.
