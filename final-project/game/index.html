@@ -100,7 +100,90 @@
         </div>
       </div>
 
-      <!-- Remaining screens (level, codex, howto, credits) arrive with PR-02c. -->
+      <!-- ============ SCREEN: LEVEL ============ -->
+      <!-- Play mode is driven by a level module via js/levels/registry.js (PR-08+). -->
+      <div class="screen" id="screen-level">
+        <div class="window">
+          <div class="window-header">
+            <span id="level-header">MISSION 01 // FIELD OPTICS</span
+            ><span id="level-status">LIVE</span>
+          </div>
+          <div class="window-body">
+            <!-- mode A: playable level (filled by a level module) -->
+            <div id="level-play">
+              <canvas id="game-canvas" width="900" height="470"></canvas>
+              <div class="hud">
+                <div class="box" id="hud-objective">OBJECTIVE: transmission at λ₀ &lt; 20%</div>
+                <label for="slider-d">LAYER THICKNESS d</label>
+                <input type="range" id="slider-d" min="120" max="260" value="140" step="1" />
+                <div class="box" id="hud-readout">λ_gap = 2·n·d = 490 nm</div>
+                <div class="box" id="hud-t0">T(λ₀) = 99%</div>
+                <div class="spacer"></div>
+                <button class="btn small" id="btn-abort">ABORT</button>
+                <button class="btn primary" id="btn-complete" disabled>COMPLETE MISSION</button>
+              </div>
+            </div>
+            <!-- mode B: placeholder for missions without a level yet -->
+            <div id="level-empty" style="display: none">
+              <div class="under-construction">
+                SECTOR FILES ENCRYPTED<br />
+                The physics module for this mission has not been implemented yet.<br />
+                This is exactly where a level plugs into the engine.
+              </div>
+              <div class="row">
+                <button class="btn" id="btn-empty-back">◂ RETURN TO BRIEFING</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ SCREEN: CODEX ============ -->
+      <!-- Entries are rendered by js/scenes/codex.js (PR-05) from js/content/missions.js. -->
+      <div class="screen" id="screen-codex">
+        <div class="window">
+          <div class="window-header"><span>PHYSICS CODEX</span><span>REF</span></div>
+          <div class="window-body">
+            <div id="codex-list"></div>
+            <div class="row"><button class="btn small" id="btn-codex-back">◂ BACK</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ SCREEN: HOW TO PLAY ============ -->
+      <div class="screen" id="screen-howto">
+        <div class="window">
+          <div class="window-header"><span>HOW TO PLAY</span><span>///</span></div>
+          <div class="window-body">
+            <div class="brief-text">
+              You are a nanotech engineer infiltrating HELIOS at the nanoscale.<br /><br />
+              • Mouse only. Every level is a short mission, about 2-3 minutes.<br />
+              • Missions unlock in sequence: complete one to decrypt the next.<br />
+              • Progress is saved automatically in your browser.<br />
+              • Each mission is one real nanophysics phenomenon: read the briefing, play the
+              physics.
+            </div>
+            <div class="row"><button class="btn small" id="btn-howto-back">◂ BACK</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ SCREEN: CREDITS ============ -->
+      <div class="screen" id="screen-credits">
+        <div class="window">
+          <div class="window-header"><span>CREDITS</span><span>///</span></div>
+          <div class="window-body">
+            <div class="brief-text" style="text-align: center">
+              NANO: KILL SWITCH<br />
+              Built by Team Carolina and friends<br /><br />
+              <span style="color: var(--dim)"
+                >Physics direction, code, story, QA: add your names here</span
+              >
+            </div>
+            <div class="row"><button class="btn small" id="btn-credits-back">◂ BACK</button></div>
+          </div>
+        </div>
+      </div>
     </div>
   </body>
 </html>

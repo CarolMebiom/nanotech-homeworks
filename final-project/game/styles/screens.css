@@ -1,4 +1,4 @@
-/* Per-screen styles. PR-02a added the title; PR-02b adds cutscene/hub/missions/briefing. */
+/* Per-screen styles. PR-02a: title. PR-02b: cutscene/hub/missions/briefing. PR-02c: level/codex/howto/credits. */
 
 /* title screen */
 #screen-title .window {
@@ -162,4 +162,73 @@
   background: rgba(79, 213, 138, 0.06);
   margin: 14px 0 20px;
   font-size: 13px;
+}
+
+/* level screen */
+#game-canvas {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: #071019;
+  display: block;
+}
+
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  margin-top: 14px;
+}
+
+.hud .box {
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+.hud label {
+  font-size: 12px;
+  color: var(--dim);
+  letter-spacing: 0.1em;
+}
+
+input[type="range"] {
+  accent-color: var(--cyan);
+  width: 200px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.under-construction {
+  padding: 60px 24px;
+  text-align: center;
+  color: var(--dim);
+  line-height: 1.8;
+}
+
+/* codex */
+.codex-entry {
+  border: 1px solid var(--line);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+.codex-entry h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--cyan);
+}
+
+.codex-entry p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.codex-entry .todo {
+  color: var(--dim);
+  font-style: italic;
 }
