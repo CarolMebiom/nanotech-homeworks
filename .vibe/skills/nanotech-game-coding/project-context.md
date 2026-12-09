@@ -91,7 +91,10 @@ game honestly recomputes the result, it is physics, not a mini-game.
 ## People and process
 
 - Carolina reviews every PR personally: this is why PRs stay under 200 lines and why
-  explanations are written as teaching walkthroughs.
+  explanations are written as teaching walkthroughs. She is the sole owner and reviewer,
+  so PRs are opened with **no reviewer requests** and she merges by bypassing branch rules
+  herself; the agent never merges. Her review method: she comments on the PR with her
+  understanding of it, then asks the agent to read her comment and confirm or correct it.
 - Team splits roles: some code (with AI help), others handle physics models, the report,
   and the slides.
 - Division of labor: the AI does engine, gameplay code, tests, and CI; the team owns
