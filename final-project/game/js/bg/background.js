@@ -11,7 +11,7 @@ export function makeParticle(rng = Math.random) {
     x: rng(),
     y: rng(),
     r: 0.6 + rng() * 1.8,
-    vx: (rng() - 0.5) * 0.00020,
+    vx: (rng() - 0.5) * 0.0002,
     vy: (rng() - 0.5) * 0.00015,
     orange: rng() < 0.12,
   };
