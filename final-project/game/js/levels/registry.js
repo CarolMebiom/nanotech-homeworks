@@ -3,8 +3,10 @@
 // Adding a level = create js/levels/levelNN/ and register it here; nothing
 // else in the engine changes.
 
+import level01 from "./level01/index.js";
+
 export const LEVELS = {
-  0: null, // level 01 plugs in at PR-09
+  0: level01, // PR-09
   1: null, // plug mission 2 here
   2: null, // plug mission 3 here
 };
