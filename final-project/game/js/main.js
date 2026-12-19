@@ -8,6 +8,7 @@ import { backTarget, wireTitle } from "./scenes/title.js";
 import { wireHub } from "./scenes/hub.js";
 import { wireMissions } from "./scenes/missions.js";
 import { wireBriefing } from "./scenes/briefing.js";
+import { wireLevel } from "./scenes/level.js";
 
 loadProgress();
 startBackground(document.getElementById("bg"));
@@ -15,6 +16,7 @@ wireTitle();
 wireHub();
 wireMissions();
 wireBriefing();
+wireLevel();
 wireCutsceneControls();
 
 document.getElementById("btn-codex-back").addEventListener("click", () => showScene("hub"));
