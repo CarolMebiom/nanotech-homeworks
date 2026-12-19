@@ -187,10 +187,10 @@
   white-space: nowrap; /* HUD boxes never wrap: no layout shift on text change */
 }
 
-/* Reserve room for the longer "OBJECTIVE COMPLETE" sentence so the flex
-   row (and the whole window) never reflows when the objective flips. */
-#hud-objective {
-  min-width: 46ch;
+/* Give the layer-thickness control generous room so the row has slack
+   when the objective text flips between states. */
+.hud label[for="slider-d"] {
+  margin-left: 10px;
 }
 
 .hud label {
@@ -201,7 +201,7 @@
 
 input[type="range"] {
   accent-color: var(--cyan);
-  width: 200px;
+  width: 280px;
 }
 
 .spacer {
