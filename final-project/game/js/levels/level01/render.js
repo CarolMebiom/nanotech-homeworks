@@ -64,8 +64,8 @@ export function drawLevel(ctx, width, height, d) {
   drawWave(ctx, 5, 62, 260, amp, 0.9, 1);
   ctx.fillStyle = "#ff8a3d";
   ctx.textAlign = "left";
-  ctx.fillText("HELIOS signal", 8, 222);
-  ctx.fillText("λ₀ = 700 nm", 8, 238);
+  ctx.fillText("HELIOS signal", 8, 30);
+  ctx.fillText("λ₀ = 700 nm", 8, 46);
   drawWave(ctx, 66, 5, 300, amp * Math.sqrt(1 - t0), 0.45, -1);
   ctx.fillText("reflected", 8, 330);
   drawWave(ctx, sx + sw + 6, 330, 260, Math.max(1.2, amp * Math.sqrt(t0)), 0.5 * t0 + 0.1, 1);
