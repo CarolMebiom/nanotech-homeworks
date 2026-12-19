@@ -184,6 +184,13 @@
   border: 1px solid var(--line);
   padding: 8px 12px;
   font-size: 12px;
+  white-space: nowrap; /* HUD boxes never wrap: no layout shift on text change */
+}
+
+/* Reserve room for the longer "OBJECTIVE COMPLETE" sentence so the flex
+   row (and the whole window) never reflows when the objective flips. */
+#hud-objective {
+  min-width: 46ch;
 }
 
 .hud label {
