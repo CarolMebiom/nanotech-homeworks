@@ -174,10 +174,23 @@
 
 .hud {
   display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* Top row: slider + equation readouts + buttons. The objective lives on
+   its own row below, so its text changing never moves anything else. */
+.hud-row {
+  display: flex;
   flex-wrap: wrap;
   gap: 14px;
   align-items: center;
-  margin-top: 14px;
+}
+
+#hud-objective {
+  width: 100%;
+  text-align: left;
 }
 
 .hud .box {
