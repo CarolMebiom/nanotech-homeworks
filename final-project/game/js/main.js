@@ -1,6 +1,7 @@
 // Boot: load saved progress, start background, wire all screens, show title.
 import { showScene } from "./core/scenes.js";
 import { getProgress, loadProgress } from "./core/state.js";
+import { blip, loadSound } from "./core/audio.js";
 import { startBackground } from "./bg/background.js";
 import "./scenes/codex.js";
 import { wireCutsceneControls } from "./scenes/cutscene.js";
@@ -11,7 +12,12 @@ import { wireBriefing } from "./scenes/briefing.js";
 import { wireLevel } from "./scenes/level.js";
 
 loadProgress();
+loadSound();
 startBackground(document.getElementById("bg"));
+// Every button click plays the short UI blip (no-op while sound is off).
+document.addEventListener("click", (e) => {
+  if (e.target.closest("button")) blip();
+});
 wireTitle();
 wireHub();
 wireMissions();
