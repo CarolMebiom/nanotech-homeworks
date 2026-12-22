@@ -38,7 +38,8 @@ The game is plain static files and is deployed automatically to GitHub Pages fro
 
 After merging the deploy workflow, one manual step is required **once** by the repo
 owner: Settings → Pages → Source: **GitHub Actions**. The game then goes live at
-`https://<owner>.github.io/nanotech-homeworks/final-project/game/`.
+`https://<owner>.github.io/nanotech-homeworks/` — the deploy workflow uploads
+`final-project/game/` as the site root, so `index.html` is served at the root URL,
+not under `/final-project/game/`.
 
-All asset and module paths in the game are relative, so it works under the Pages
-subpath (`/nanotech-homeworks/final-project/game/`) without changes.
+All asset and module paths in the game are relative, so this works without changes.
