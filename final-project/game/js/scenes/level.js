@@ -1,11 +1,32 @@
 // Level screen shell: switches between play mode (a registered level
 // module drives the canvas/HUD) and empty mode ("sector encrypted").
 import { showScene } from "../core/scenes.js";
+import { completeMission } from "../core/state.js";
+import { CUTSCENES } from "../content/cutscenes.js";
 import { MISSIONS } from "../content/missions.js";
 import { getLevel, levelMode } from "../levels/registry.js";
 import { getCurrentMission } from "./briefing.js";
+import { playCutscene } from "./cutscene.js";
 
 let activeLevel = null;
+
+// Pure: which epilogue cutscene follows mission i ("after0", "after1", ...).
+export function epilogueKey(missionIndex) {
+  return "after" + missionIndex;
+}
+
+// COMPLETE MISSION flow: stop the running level, record progress, play the
+// mission's epilogue cutscene, then land back on the hub.
+export function finishMission() {
+  const i = getCurrentMission();
+  stopActiveLevel();
+  completeMission(i);
+  playCutscene(
+    CUTSCENES[epilogueKey(i)],
+    `EPILOGUE // MISSION 0${i + 1} // ${MISSIONS[i].codename}`,
+    () => showScene("hub")
+  );
+}
 
 export function openLevel(missionIndex) {
   const mode = levelMode(missionIndex);
@@ -47,4 +68,5 @@ export function wireLevel() {
     showScene("briefing");
   });
   document.getElementById("btn-empty-back").addEventListener("click", () => showScene("briefing"));
+  document.getElementById("btn-complete").addEventListener("click", finishMission);
 }
