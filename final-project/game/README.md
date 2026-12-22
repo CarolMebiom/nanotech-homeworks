@@ -29,3 +29,16 @@ Then open the printed URL (default http://localhost:3000).
 - `js/levels/` — level modules + `registry.js` (the plug-in point)
 - `js/physics/` — **team-owned** physics models; the AI only writes `TODO-PHYSICS` stubs
 - `tests/` — Vitest suite mirroring `js/`
+
+## Deployment (GitHub Pages)
+
+The game is plain static files and is deployed automatically to GitHub Pages from
+`main` by `.github/workflows/deploy.yml` (runs on every push to `main` that touches
+`final-project/game/`, or manually via "Run workflow").
+
+After merging the deploy workflow, one manual step is required **once** by the repo
+owner: Settings → Pages → Source: **GitHub Actions**. The game then goes live at
+`https://<owner>.github.io/nanotech-homeworks/final-project/game/`.
+
+All asset and module paths in the game are relative, so it works under the Pages
+subpath (`/nanotech-homeworks/final-project/game/`) without changes.
