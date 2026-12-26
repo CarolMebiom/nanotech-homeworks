@@ -1,23 +1,65 @@
-// Level 01 HUD: live readouts, objective state, COMPLETE button enable.
-import { gapWavelength, transmission } from "../../physics/bragg.js";
-import { LAM0, N_AVG } from "./render.js";
-import { checkWin, formatReadout, formatT0 } from "./win.js";
+// Level 01 HUD: controls -> physics -> stage logic -> DOM.
+// The selected material is always the high-index layer; Al2O3 is pinned low.
+import { braggWavelength, refractiveIndex, stackReflectance } from "../../physics/bragg.js";
+import { PINNED_LOW_MATERIAL, SELECTABLE_MATERIALS, SUBSTRATE_N, canMaterialWin } from "./logic.js";
+import {
+  advanceState,
+  canMoveAngle,
+  formatLambdaB,
+  formatObjective,
+  formatReflectance,
+  isLevelComplete,
+  stageInfo,
+} from "./win.js";
 
-// Recomputes the HUD from layer thickness d (nm). Returns the readout.
-export function updateHud(hud, d) {
-  const gap = gapWavelength(d, N_AVG);
-  const t0 = transmission(LAM0, { d_nm: d, n_eff: N_AVG });
-  hud.readout.textContent = formatReadout(gap);
-  hud.t0.textContent = formatT0(t0);
-  const won = checkWin(t0);
-  hud.objective.textContent = won
-    ? "OBJECTIVE COMPLETE: transmission at λ₀ < 20%"
-    : "OBJECTIVE: transmission at λ₀ < 20%";
-  hud.objective.style.color = won ? "var(--green)" : "var(--ink)";
-  hud.complete.disabled = !won;
-  return { gap, t0, won };
+export function populateMaterials(select) {
+  select.innerHTML = "";
+  for (const m of SELECTABLE_MATERIALS) select.add(new Option(m, m));
+  select.value = "TiO2";
 }
 
-export function wireHud(hud, onChange) {
-  hud.slider.addEventListener("input", () => onChange(Number(hud.slider.value)));
+export function readParams(hud) {
+  return {
+    material: hud.material.value,
+    d1: Number(hud.d1.value),
+    d2: Number(hud.d2.value),
+    thetaDeg: Number(hud.theta.value),
+    N: Number(hud.n.value),
+  };
+}
+
+// Physics call: λB(θ) of the two-layer pair + reflectance of the N-layer stack.
+export function computeStack({ material, d1, d2, thetaDeg, N }) {
+  const n1 = refractiveIndex(material);
+  const n2 = refractiveIndex(PINNED_LOW_MATERIAL);
+  return {
+    lambdaB: braggWavelength({ n1, d1, n2, d2, thetaDeg }),
+    reflectance: stackReflectance({ nH: n1, nL: n2, nS: SUBSTRATE_N, N }),
+  };
+}
+
+// Recomputes the HUD from the current control values, advancing the stage
+// machine when the current stage is solved. Returns the new state + numbers.
+export function updateHud(hud, state, params) {
+  const { lambdaB, reflectance } = computeStack(params);
+  const next = advanceState(state, lambdaB, reflectance);
+  const info = stageInfo(next, lambdaB, reflectance);
+  const complete = isLevelComplete(next);
+
+  hud.readout.textContent = formatLambdaB(lambdaB);
+  hud.t0.textContent = formatReflectance(reflectance);
+  hud.objective.textContent = formatObjective(next, info.stage);
+  if (!canMaterialWin(params.material) && !complete) {
+    hud.objective.textContent += " // low-index pick: R can never reach 85%";
+  }
+  hud.objective.style.color = complete ? "var(--green)" : "var(--ink)";
+  hud.theta.disabled = !canMoveAngle(next);
+  hud.complete.disabled = !complete;
+  return { state: next, lambdaB, reflectance, complete };
+}
+
+export function wireControls(hud, onChange) {
+  for (const el of [hud.material, hud.d1, hud.d2, hud.theta, hud.n]) {
+    el.addEventListener("input", onChange);
+  }
 }
