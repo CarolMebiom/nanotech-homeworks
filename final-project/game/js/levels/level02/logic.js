@@ -1,0 +1,57 @@
+// Level 02 pure game logic: three-stage Bragg-mirror level against HELIOS's
+// cone vision. No physics in this file — all numbers come from
+// js/physics/bragg.js (team-owned) and are passed in as arguments.
+
+// The three cone peaks HELIOS can see (nm): S/blue, M/green, L/red.
+export const STAGES = [
+  { peak: 420, label: "blue // S cones" },
+  { peak: 530, label: "green // M cones" },
+  { peak: 560, label: "red // L cones" },
+];
+
+export const REFLECT_TARGET = 0.85; // HELIOS OD 0.85 -> need R >= 85%
+export const PEAK_TOLERANCE = 0.05; // a peak is correct within 5% each side
+export const PINNED_LOW_MATERIAL = "Al2O3"; // team decision: low-index layer is fixed
+export const HIGH_MATERIALS = ["TiO2", "Si3N4", "ZnS"]; // selectable high-index layer
+export const SUBSTRATE_N = 1.52; // glass substrate
+
+export function createState() {
+  return { stageIndex: 0, angleLocked: false, solved: [false, false, false] };
+}
+
+// Pure: is the computed Bragg wavelength within ±5% of the stage peak?
+export function isPeakMatched(lambdaB, stage) {
+  return Math.abs(lambdaB - stage.peak) <= PEAK_TOLERANCE * stage.peak;
+}
+
+// Pure: a stage is solved when reflectance reaches the target AND the
+// Bragg peak matches the stage wavelength.
+export function isStageSolved(lambdaB, reflectance, stage) {
+  return reflectance >= REFLECT_TARGET && isPeakMatched(lambdaB, stage);
+}
+
+// Pure transition: apply the current stage's result. Returns a NEW state.
+// Team rule: once stage 0 is solved, the light angle is locked for the rest
+// of the level.
+export function applyStageResult(state, lambdaB, reflectance) {
+  const stage = STAGES[state.stageIndex];
+  const next = { ...state, solved: state.solved.slice() };
+  if (isStageSolved(lambdaB, reflectance, stage)) {
+    next.solved[state.stageIndex] = true;
+    if (state.stageIndex === 0) next.angleLocked = true;
+    if (state.stageIndex < STAGES.length - 1) next.stageIndex += 1;
+  }
+  return next;
+}
+
+export function isLevelComplete(state) {
+  return state.solved.every(Boolean);
+}
+
+export function canMoveAngle(state) {
+  return !state.angleLocked;
+}
+
+export function formatStageObjective(stage) {
+  return `λB within ±5% of ${stage.peak} nm and R ≥ 85% (${stage.label})`;
+}
