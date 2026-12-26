@@ -6,13 +6,13 @@
 // Each stage pins the low-index (Al2O3) layer thickness — team decision:
 // the player experiments with d1, θ, N and material, never with d2.
 export const STAGES = [
-  { peak: 420, label: "blue // S cones", pinnedD2: 50 },
-  { peak: 530, label: "green // M cones", pinnedD2: 50 },
-  { peak: 560, label: "red // L cones", pinnedD2: 58 },
+  { peak: 420, label: "blue // S cones", pinnedD2: 50, color: "#5b8fff" },
+  { peak: 530, label: "green // M cones", pinnedD2: 50, color: "#4fd58a" },
+  { peak: 560, label: "red // L cones", pinnedD2: 58, color: "#ffd53d" },
 ];
 
 export const REFLECT_TARGET = 0.85; // HELIOS OD 0.85 -> need R >= 85%
-export const PEAK_TOLERANCE = 0.05; // a peak is correct within 5% each side
+export const PEAK_TOLERANCE = 0.005; // a peak is correct within 0.5% each side
 export const PINNED_LOW_MATERIAL = "Al2O3"; // team decision: low-index layer is fixed
 export const SELECTABLE_MATERIALS = ["TiO2", "Si3N4", "ZnS", "Al2O3", "SiO2", "MgF2"];
 // Low-index materials are selectable but can never win: with Al2O3 pinned as
@@ -29,7 +29,7 @@ export function createState() {
   return { stageIndex: 0, angleLocked: false, solved: [false, false, false] };
 }
 
-// Pure: is the computed Bragg wavelength within ±5% of the stage peak?
+// Pure: is the computed Bragg wavelength within ±0.5% of the stage peak?
 export function isPeakMatched(lambdaB, stage) {
   return Math.abs(lambdaB - stage.peak) <= PEAK_TOLERANCE * stage.peak;
 }
@@ -69,5 +69,6 @@ export function pinnedD2For(state) {
 }
 
 export function formatStageObjective(stage) {
-  return `λB within ±5% of ${stage.peak} nm and R ≥ 85% (${stage.label})`;
+  const pct = PEAK_TOLERANCE * 100;
+  return `λB within ±${pct}% of ${stage.peak} nm and R ≥ 85% (${stage.label})`;
 }

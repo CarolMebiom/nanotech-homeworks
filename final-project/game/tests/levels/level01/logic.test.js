@@ -15,16 +15,16 @@ import {
   pinnedD2For,
 } from "../../../js/levels/level01/logic.js";
 
-describe("isPeakMatched (±5% of the peak)", () => {
+describe("isPeakMatched (±0.5% of the peak)", () => {
   const blue = STAGES[0]; // 420 nm
-  it("accepts the peak itself and the ±5% edges", () => {
+  it("accepts the peak itself and values clearly within ±0.5%", () => {
     expect(isPeakMatched(420, blue)).toBe(true);
-    expect(isPeakMatched(420 * (1 - PEAK_TOLERANCE), blue)).toBe(true);
-    expect(isPeakMatched(420 * (1 + PEAK_TOLERANCE), blue)).toBe(true);
+    expect(isPeakMatched(420 * (1 - PEAK_TOLERANCE * 0.5), blue)).toBe(true);
+    expect(isPeakMatched(420 * (1 + PEAK_TOLERANCE * 0.5), blue)).toBe(true);
   });
-  it("rejects just outside the ±5% window", () => {
-    expect(isPeakMatched(420 * (1 - PEAK_TOLERANCE) - 0.01, blue)).toBe(false);
-    expect(isPeakMatched(420 * (1 + PEAK_TOLERANCE) + 0.01, blue)).toBe(false);
+  it("rejects values clearly outside the ±0.5% window", () => {
+    expect(isPeakMatched(420 * (1 - PEAK_TOLERANCE * 2), blue)).toBe(false);
+    expect(isPeakMatched(420 * (1 + PEAK_TOLERANCE * 2), blue)).toBe(false);
   });
 });
 
@@ -90,7 +90,7 @@ describe("selectable materials", () => {
 describe("formatStageObjective", () => {
   it("names the peak and the reflectance target", () => {
     expect(formatStageObjective(STAGES[2])).toBe(
-      "λB within ±5% of 560 nm and R ≥ 85% (red // L cones)"
+      "λB within ±0.5% of 560 nm and R ≥ 85% (red // L cones)"
     );
   });
 });

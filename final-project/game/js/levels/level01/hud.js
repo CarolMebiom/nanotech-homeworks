@@ -20,7 +20,9 @@ import {
 
 export function populateMaterials(select) {
   select.innerHTML = "";
-  for (const m of SELECTABLE_MATERIALS) select.add(new Option(m, m));
+  for (const m of SELECTABLE_MATERIALS) {
+    select.add(new Option(`${m} · n=${refractiveIndex(m)}`, m));
+  }
   select.value = "TiO2";
 }
 

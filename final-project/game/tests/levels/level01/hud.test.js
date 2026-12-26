@@ -169,4 +169,14 @@ describe("controls", () => {
     hud.d2.dispatchEvent(new Event("input"));
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it("shows the refractive index in each material option label", () => {
+    const hud = setupHud();
+    const labels = Array.from(hud.material.options).map((o) => o.text);
+    expect(labels).toContain("TiO2 · n=2.61");
+    expect(labels).toContain("SiO2 · n=1.46");
+    expect(labels).toContain("MgF2 · n=1.38");
+    // Option values stay as bare material names for readParams
+    expect(hud.material.value).toBe("TiO2");
+  });
 });
