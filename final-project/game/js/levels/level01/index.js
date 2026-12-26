@@ -14,7 +14,7 @@ export default {
     };
     wireControls(ctx.hud, refresh);
     refresh();
-    stopRender = startRender(ctx.canvas, ctx.hud, readParams);
+    stopRender = startRender(ctx.canvas, ctx.hud, readParams, () => state);
   },
   stop() {
     if (stopRender) stopRender();

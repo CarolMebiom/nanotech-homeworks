@@ -64,7 +64,12 @@ describe("computeStack", () => {
 });
 
 describe("updateHud", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // Reset default implementations — clearAllMocks does not reset mockReturnValue.
+    vi.mocked(braggWavelength).mockReturnValue(420);
+    vi.mocked(stackReflectance).mockReturnValue(0.9);
+  });
 
   it("writes λB / R readouts and the stage objective", () => {
     const hud = setupHud();
@@ -84,8 +89,42 @@ describe("updateHud", () => {
     expect(hud.theta.disabled).toBe(true);
   });
 
+  it("pins and disables the d2 slider at the current stage's value", () => {
+    const hud = setupHud();
+    // Stage 0 unsolved: d2 stays pinned at 50
+    vi.mocked(braggWavelength).mockReturnValueOnce(600).mockReturnValueOnce(600);
+    updateHud(hud, createState(), { ...params, d2: 99 }); // raw slider value is ignored
+    expect(hud.d2.disabled).toBe(true);
+    expect(hud.d2.value).toBe("50");
+  });
+
+  it("updates the pinned d2 when advancing to a stage with a different pin", () => {
+    const hud = setupHud();
+    let state = createState();
+    // Solve stage 0 (λB 420) -> stage 1, d2 still pinned at 50
+    state = updateHud(hud, state, params).state;
+    expect(hud.d2.value).toBe("50");
+    // Solve stage 1 (λB 530) -> stage 2, d2 pin changes to 58
+    vi.mocked(braggWavelength).mockReturnValue(530);
+    state = updateHud(hud, state, params).state;
+    expect(state.stageIndex).toBe(2);
+    expect(hud.d2.value).toBe("58");
+    expect(hud.d2.disabled).toBe(true);
+  });
+
+  it("feeds the pinned d2 (not the raw slider value) to the physics", () => {
+    const hud = setupHud();
+    vi.mocked(braggWavelength).mockReturnValueOnce(600).mockReturnValueOnce(600);
+    updateHud(hud, createState(), { ...params, d2: 99 });
+    // Every braggWavelength call must have received d2=50 (stage 0 pin), never 99
+    for (const call of vi.mocked(braggWavelength).mock.calls) {
+      expect(call[0].d2).toBe(50);
+    }
+  });
+
   it("keeps the angle editable while stage 0 is unsolved", () => {
-    vi.mocked(braggWavelength).mockReturnValueOnce(600);
+    // Both the stage-check and display computations must see an unsolved λB.
+    vi.mocked(braggWavelength).mockReturnValueOnce(600).mockReturnValueOnce(600);
     const hud = setupHud();
     updateHud(hud, createState(), params);
     expect(hud.theta.disabled).toBe(false);
@@ -121,5 +160,13 @@ describe("controls", () => {
     hud.d1.value = "80";
     hud.d1.dispatchEvent(new Event("input"));
     expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not wire the pinned d2 slider", () => {
+    const hud = setupHud();
+    const onChange = vi.fn();
+    wireControls(hud, onChange);
+    hud.d2.dispatchEvent(new Event("input"));
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

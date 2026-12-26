@@ -7,7 +7,7 @@ import {
   spectrumTransmission,
   stackReflectance,
 } from "../../physics/bragg.js";
-import { PINNED_LOW_MATERIAL, SUBSTRATE_N } from "./logic.js";
+import { PINNED_LOW_MATERIAL, STAGES, SUBSTRATE_N, isLevelComplete } from "./logic.js";
 
 export const LAM_MIN = 400;
 export const LAM_MAX = 900;
@@ -45,8 +45,9 @@ export function drawWave(ctx, x0, x1, y, amp, alpha, dir) {
 }
 
 // Draws one full frame from the full HUD params
-// ({ material, d1, d2, thetaDeg, N }). Returns the physics readout.
-export function drawLevel(ctx, width, height, params) {
+// ({ material, d1, d2, thetaDeg, N }) and the game state (for peak markers).
+// Returns the physics readout.
+export function drawLevel(ctx, width, height, params, state) {
   const n1 = refractiveIndex(params.material);
   const n2 = refractiveIndex(PINNED_LOW_MATERIAL);
   const lambdaB = braggWavelength({
@@ -147,17 +148,41 @@ export function drawLevel(ctx, width, height, params) {
   ctx.fillStyle = "rgba(53,224,255,0.9)";
   ctx.fillText(`gap: ${Math.round(lambdaB)} nm`, xg, py0 + 40);
 
+  // cone-peak target indicators: one vertical marker per stage peak.
+  // Green ✓ = suppressed, orange = current target, dim = still to come.
+  if (state) {
+    const done = isLevelComplete(state);
+    ctx.font = "10px monospace";
+    ctx.textAlign = "center";
+    for (let i = 0; i < STAGES.length; i++) {
+      const x = lamToX(STAGES[i].peak, px0, px1);
+      const solved = state.solved[i];
+      const current = !done && i === state.stageIndex;
+      ctx.strokeStyle = solved ? "#4fd58a" : current ? "#ff8a3d" : "#1c3a5c";
+      ctx.lineWidth = current ? 2 : 1;
+      ctx.setLineDash(solved ? [] : [3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(x, py0 + 26);
+      ctx.lineTo(x, py1);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = solved ? "#4fd58a" : current ? "#ff8a3d" : "#6f8cab";
+      ctx.fillText(solved ? "✓" : `${STAGES[i].peak}`, x, py1 + 16);
+    }
+    ctx.lineWidth = 2;
+  }
+
   return { lambdaB, reflectance: R };
 }
 
 // rAF loop reading every HUD control via readParams; returns a stop function.
-export function startRender(canvas, hud, readParams) {
+export function startRender(canvas, hud, readParams, getState) {
   const ctx = canvas.getContext("2d");
   let raf = null;
   let running = true;
   function frame() {
     if (!running) return;
-    drawLevel(ctx, canvas.width, canvas.height, readParams(hud));
+    drawLevel(ctx, canvas.width, canvas.height, readParams(hud), getState ? getState() : null);
     raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);

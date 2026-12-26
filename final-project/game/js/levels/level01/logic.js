@@ -3,10 +3,12 @@
 // js/physics/bragg.js (team-owned) and are passed in as arguments.
 
 // The three cone peaks HELIOS can see (nm): S/blue, M/green, L/red.
+// Each stage pins the low-index (Al2O3) layer thickness — team decision:
+// the player experiments with d1, θ, N and material, never with d2.
 export const STAGES = [
-  { peak: 420, label: "blue // S cones" },
-  { peak: 530, label: "green // M cones" },
-  { peak: 560, label: "red // L cones" },
+  { peak: 420, label: "blue // S cones", pinnedD2: 50 },
+  { peak: 530, label: "green // M cones", pinnedD2: 50 },
+  { peak: 560, label: "red // L cones", pinnedD2: 58 },
 ];
 
 export const REFLECT_TARGET = 0.85; // HELIOS OD 0.85 -> need R >= 85%
@@ -58,6 +60,12 @@ export function isLevelComplete(state) {
 
 export function canMoveAngle(state) {
   return !state.angleLocked;
+}
+
+// Pure: the low-layer thickness pinned for the state's current stage.
+// Clamps to the last stage when the level is complete.
+export function pinnedD2For(state) {
+  return STAGES[Math.min(state.stageIndex, STAGES.length - 1)].pinnedD2;
 }
 
 export function formatStageObjective(stage) {

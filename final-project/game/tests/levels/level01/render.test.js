@@ -147,4 +147,34 @@ describe("drawLevel", () => {
     const label = ctx.fillText.mock.calls.find(([text]) => String(text).includes("θ = 35"));
     expect(label).toBeDefined();
   });
+
+  it("draws no peak markers when state is not provided", () => {
+    const ctx = fakeCtx();
+    drawLevel(ctx, 900, 470, params, null);
+    const peakLabels = ctx.fillText.mock.calls.filter(
+      ([text]) => text === "420" || text === "530" || text === "560" || text === "✓"
+    );
+    expect(peakLabels).toHaveLength(0);
+  });
+
+  it("draws all three peak target labels when state is provided", () => {
+    const ctx = fakeCtx();
+    const state = { stageIndex: 0, angleLocked: false, solved: [false, false, false] };
+    drawLevel(ctx, 900, 470, params, state);
+    const labels = ctx.fillText.mock.calls.map(([text]) => String(text));
+    expect(labels).toContain("420");
+    expect(labels).toContain("530");
+    expect(labels).toContain("560");
+  });
+
+  it("marks solved peaks with a checkmark instead of the wavelength", () => {
+    const ctx = fakeCtx();
+    const state = { stageIndex: 1, angleLocked: true, solved: [true, false, false] };
+    drawLevel(ctx, 900, 470, params, state);
+    const labels = ctx.fillText.mock.calls.map(([text]) => String(text));
+    expect(labels).toContain("✓"); // stage 0 solved
+    expect(labels).not.toContain("420"); // replaced by ✓
+    expect(labels).toContain("530"); // current target still shows wavelength
+    expect(labels).toContain("560"); // future peak still shows wavelength
+  });
 });
