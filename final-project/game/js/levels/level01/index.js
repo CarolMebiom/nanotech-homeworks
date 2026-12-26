@@ -14,9 +14,7 @@ export default {
     };
     wireControls(ctx.hud, refresh);
     refresh();
-    // Canvas visuals are reworked in a follow-up PR; the old renderer keeps
-    // animating off the d1 slider (ctx.hud.slider) in the meantime.
-    stopRender = startRender(ctx.canvas, ctx.hud);
+    stopRender = startRender(ctx.canvas, ctx.hud, readParams);
   },
   stop() {
     if (stopRender) stopRender();

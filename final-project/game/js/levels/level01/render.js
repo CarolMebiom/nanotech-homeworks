@@ -1,13 +1,17 @@
 // Level 01 rendering: Bragg stack, signal waves, transmission spectrum.
 // All physics numbers come from js/physics/bragg.js (team-owned); this file
 // only draws. Pure coordinate helpers are exported for tests.
-import { gapWavelength, transmission } from "../../physics/bragg.js";
+import {
+  braggWavelength,
+  refractiveIndex,
+  spectrumTransmission,
+  stackReflectance,
+} from "../../physics/bragg.js";
+import { PINNED_LOW_MATERIAL, SUBSTRATE_N } from "./logic.js";
 
 export const LAM_MIN = 400;
 export const LAM_MAX = 900;
 export const LAM0 = 700;
-export const N_LAYERS = 8;
-export const N_AVG = 1.75;
 
 // wavelength (nm) -> x pixel inside the spectrum panel
 export function lamToX(lam, px0, px1) {
@@ -17,6 +21,13 @@ export function lamToX(lam, px0, px1) {
 // transmission T in [0,1] -> y pixel inside the spectrum panel
 export function spectrumY(t, py0, py1) {
   return py0 + 20 + (1 - t) * (py1 - py0 - 40);
+}
+
+// Gap marker x, clamped so the label always stays inside the spectrum panel
+// even when λB falls outside the [LAM_MIN, LAM_MAX] window.
+export function clampGapX(gap, px0, px1) {
+  const x = lamToX(gap, px0, px1);
+  return Math.max(px0 + 50, Math.min(px1 - 50, x));
 }
 
 export function drawWave(ctx, x0, x1, y, amp, alpha, dir) {
@@ -33,43 +44,61 @@ export function drawWave(ctx, x0, x1, y, amp, alpha, dir) {
   ctx.stroke();
 }
 
-// Draws one full frame. Returns the physics readout for the HUD/tests.
-export function drawLevel(ctx, width, height, d) {
-  const gap = gapWavelength(d, N_AVG);
-  const t0 = transmission(LAM0, { d_nm: d, n_eff: N_AVG });
+// Draws one full frame from the full HUD params
+// ({ material, d1, d2, thetaDeg, N }). Returns the physics readout.
+export function drawLevel(ctx, width, height, params) {
+  const n1 = refractiveIndex(params.material);
+  const n2 = refractiveIndex(PINNED_LOW_MATERIAL);
+  const lambdaB = braggWavelength({
+    n1,
+    d1: params.d1,
+    n2,
+    d2: params.d2,
+    thetaDeg: params.thetaDeg,
+  });
+  const R = stackReflectance({ nH: n1, nL: n2, nS: SUBSTRATE_N, N: params.N });
+  const T = 1 - R;
 
   ctx.clearRect(0, 0, width, height);
   ctx.fillStyle = "#071019";
   ctx.fillRect(0, 0, width, height);
 
-  // stack of alternating layers
+  // stack of N alternating high/low layer pairs; pair widths scale with d1/d2
   const sx = 70;
-  const sw = 180;
   const sy = 150;
   const sh = 220;
-  for (let i = 0; i < N_LAYERS; i++) {
-    ctx.fillStyle = i % 2 === 0 ? "rgba(53,224,255,0.14)" : "rgba(160,109,224,0.14)";
-    ctx.fillRect(sx + (i * sw) / N_LAYERS, sy, sw / N_LAYERS, sh);
-    ctx.strokeStyle = i % 2 === 0 ? "rgba(53,224,255,0.5)" : "rgba(160,109,224,0.5)";
-    ctx.strokeRect(sx + (i * sw) / N_LAYERS, sy, sw / N_LAYERS, sh);
+  const dTotal = params.d1 + params.d2;
+  const sw = Math.min(250, params.N * 24);
+  const w1 = (sw * params.d1) / dTotal / params.N;
+  const w2 = (sw * params.d2) / dTotal / params.N;
+  for (let i = 0; i < params.N; i++) {
+    const x = sx + i * (w1 + w2);
+    ctx.fillStyle = "rgba(53,224,255,0.14)";
+    ctx.fillRect(x, sy, w1, sh);
+    ctx.strokeStyle = "rgba(53,224,255,0.5)";
+    ctx.strokeRect(x, sy, w1, sh);
+    ctx.fillStyle = "rgba(160,109,224,0.14)";
+    ctx.fillRect(x + w1, sy, w2, sh);
+    ctx.strokeStyle = "rgba(160,109,224,0.5)";
+    ctx.strokeRect(x + w1, sy, w2, sh);
   }
   ctx.fillStyle = "#6f8cab";
   ctx.font = "12px monospace";
   ctx.textAlign = "center";
-  ctx.fillText("alternating ε layers", sx + sw / 2, sy + sh + 24);
-  ctx.fillText("d", sx + sw + 10, sy + sh / 2 - 10);
+  ctx.fillText(`N=${params.N}  d1=${params.d1}nm  d2=${params.d2}nm`, sx + sw / 2, sy + sh + 24);
 
-  // waves: incident, reflected, transmitted
+  // waves: incident (tilted by θ), reflected, transmitted
   const amp = 16;
-  drawWave(ctx, 5, 62, 260, amp, 0.9, 1);
+  const yInc = 260 - params.thetaDeg * 1.2;
+  drawWave(ctx, 5, 62, yInc, amp, 0.9, 1);
   ctx.fillStyle = "#ff8a3d";
   ctx.textAlign = "left";
   ctx.fillText("HELIOS signal", 8, 30);
-  ctx.fillText("λ₀ = 700 nm", 8, 46);
-  drawWave(ctx, 66, 5, 300, amp * Math.sqrt(1 - t0), 0.45, -1);
+  ctx.fillText(`λ₀ = 700 nm  θ = ${params.thetaDeg}°`, 8, 46);
+  drawWave(ctx, 66, 5, 300, amp * Math.sqrt(R), 0.45, -1);
   ctx.fillText("reflected", 8, 330);
-  drawWave(ctx, sx + sw + 6, 330, 260, Math.max(1.2, amp * Math.sqrt(t0)), 0.5 * t0 + 0.1, 1);
-  if (t0 < 0.2) {
+  drawWave(ctx, sx + sw + 6, 330, 260, Math.max(1.2, amp * Math.sqrt(T)), 0.5 * T + 0.1, 1);
+  if (T < 0.2) {
     ctx.fillStyle = "#4fd58a";
     ctx.fillText("SIGNAL SUPPRESSED", sx + sw + 14, 232);
   }
@@ -90,13 +119,13 @@ export function drawLevel(ctx, width, height, d) {
   ctx.fillText("T", px0 - 8, py0 + 10);
   ctx.textAlign = "center";
   ctx.fillText("λ (nm)", (px0 + px1) / 2, py1 + 34);
-  // transmission curve
+  // transmission curve from the team-owned spectrum stub
   ctx.strokeStyle = "#35e0ff";
   ctx.lineWidth = 2;
   ctx.beginPath();
   for (let px = px0; px <= px1; px++) {
     const lam = LAM_MIN + ((px - px0) / (px1 - px0)) * (LAM_MAX - LAM_MIN);
-    const py = spectrumY(transmission(lam, { d_nm: d, n_eff: N_AVG }), py0, py1);
+    const py = spectrumY(spectrumTransmission(lam, lambdaB, R), py0, py1);
     if (px === px0) ctx.moveTo(px, py);
     else ctx.lineTo(px, py);
   }
@@ -113,22 +142,22 @@ export function drawLevel(ctx, width, height, d) {
   ctx.fillStyle = "#ff8a3d";
   ctx.textAlign = "center";
   ctx.fillText("λ₀", x0m, py1 + 16);
-  // gap marker
-  const xg = lamToX(gap, px0, px1);
+  // gap marker, clamped inside the panel
+  const xg = clampGapX(lambdaB, px0, px1);
   ctx.fillStyle = "rgba(53,224,255,0.9)";
-  ctx.fillText(`gap: ${Math.round(gap)} nm`, xg, py0 + 40);
+  ctx.fillText(`gap: ${Math.round(lambdaB)} nm`, xg, py0 + 40);
 
-  return { gap, t0 };
+  return { lambdaB, reflectance: R };
 }
 
-// rAF loop reading the thickness slider; returns a stop function.
-export function startRender(canvas, hud) {
+// rAF loop reading every HUD control via readParams; returns a stop function.
+export function startRender(canvas, hud, readParams) {
   const ctx = canvas.getContext("2d");
   let raf = null;
   let running = true;
   function frame() {
     if (!running) return;
-    drawLevel(ctx, canvas.width, canvas.height, Number(hud.slider.value));
+    drawLevel(ctx, canvas.width, canvas.height, readParams(hud));
     raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);
