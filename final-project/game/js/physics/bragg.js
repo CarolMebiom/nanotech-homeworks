@@ -49,3 +49,9 @@ export function stackReflectance({ nH, nL, nS, N }) {
   const T = ((4 * nS) / (nH * nH)) * Math.pow(nL / nH, 2 * N);
   return 1 - T;
 }
+
+// TODO-PHYSICS (team): real transfer-matrix spectrum T(λ) for the full stack.
+// Placeholder: smooth Gaussian dip centred at λB with depth set by R.
+export function spectrumTransmission(lambda_nm, lambdaB, reflectance) {
+  return 1 - reflectance * Math.exp(-Math.pow((lambda_nm - lambdaB) / 45, 2));
+}
