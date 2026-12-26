@@ -130,6 +130,32 @@
     </div>
     <p class="formula">At θ = 0 both formulas agree: 2·d<sub>total</sub>·n<sub>avg</sub> = 2(n1·d1 + n2·d2).</p>
   </div>
+
+  <div class="panel">
+    <h2>Layer count &amp; transmittance</h2>
+    <label>Number of layers N: <span class="val" id="nVal">10</span>
+      <input type="range" id="n" min="1" max="40" step="1" value="10">
+    </label>
+    <div class="results">
+      <div class="result">
+        <div class="k">nH / nL (from layer materials)</div>
+        <div class="v"><span id="nhlOut">–</span></div>
+      </div>
+      <div class="result">
+        <div class="k">Substrate nS (glass)</div>
+        <div class="v">1.52</div>
+      </div>
+      <div class="result">
+        <div class="k">T = (4nS/nH²)·(nL/nH)^(2N)</div>
+        <div class="v"><span id="tOut">–</span></div>
+      </div>
+      <div class="result">
+        <div class="k">R = 1 − T</div>
+        <div class="v"><span id="rOut">–</span></div>
+      </div>
+    </div>
+    <p class="formula">T = (4·nS/nH²)·(nL/nH)^(2N), with nS = 1.52 (glass substrate); nH and nL are the higher/lower refractive index of the two layer materials above.</p>
+  </div>
 </main>
 
 <script>
@@ -156,6 +182,8 @@
   const d2El = document.getElementById('d2');
   const thetaEl = document.getElementById('theta');
   const thetaVal = document.getElementById('thetaVal');
+  const nEl = document.getElementById('n');
+  const nVal = document.getElementById('nVal');
 
   function compute() {
     const n1 = MATERIALS[mat1.value];
@@ -183,9 +211,22 @@
     document.getElementById('lambdaNormal').textContent = lambdaNormal.toFixed(1);
     document.getElementById('lambdaAngle').textContent =
       Number.isNaN(lambdaAngle) ? 'TIR (no propagating mode)' : lambdaAngle.toFixed(1);
+
+    // Layer-count panel: T = (4*nS/nH^2) * (nL/nH)^(2N), nS = 1.52 (glass).
+    const nH = Math.max(n1, n2);
+    const nL = Math.min(n1, n2);
+    const N = parseInt(nEl.value, 10) || 0;
+    const nS = 1.52;
+    const T = (4 * nS / (nH * nH)) * Math.pow(nL / nH, 2 * N);
+    const R = 1 - T;
+
+    nVal.textContent = N;
+    document.getElementById('nhlOut').textContent = `${nH.toFixed(2)} / ${nL.toFixed(2)}`;
+    document.getElementById('tOut').textContent = (T * 100).toPrecision(4) + ' %';
+    document.getElementById('rOut').textContent = (R * 100).toPrecision(4) + ' %';
   }
 
-  for (const el of [mat1, mat2, d1El, d2El, thetaEl]) {
+  for (const el of [mat1, mat2, d1El, d2El, thetaEl, nEl]) {
     el.addEventListener('input', compute);
   }
   compute();
