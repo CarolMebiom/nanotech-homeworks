@@ -8,9 +8,9 @@ export const MISSIONS = [
     title: "Blind the Sensor",
     phenomenon: "Photonic crystals // Bragg mirrors",
     brief:
-      "HELIOS watches the world through a fiber sensor link locked to one wavelength, λ₀ = 700 nm. You cannot hack it. But you can grow a nanocrystal stack, alternating high-ε and low-ε layers, that opens a photonic gap exactly at λ₀. Slide the layer thickness until its eyes go dark.",
+      "HELIOS watches the world through three cone photoreceptors tuned to 420, 530, and 560 nm — blue, green, and red. You cannot hack it. But you can grow a nanocrystal stack, alternating high-ε and low-ε layers, that opens a photonic gap at each of those wavelengths. Tune the stack until all three of its eyes go dark.",
     objective:
-      "Grow a Bragg stack with λ_gap = 2·n·d on top of λ₀. Push transmission at λ₀ below 20%.",
+      "Alternating high/low-index nanolayers create a photonic stop-band when each pair's optical path matches half the target wavelength. Blind all three cone peaks — 420, 530, then 560 nm — with R ≥ 85% at each. The low-index layer thickness is pinned per stage; experiment with the high-index material, its thickness, the light angle, and the layer count.",
   },
   {
     codename: "FOUNDRY RAID",
