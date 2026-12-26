@@ -12,8 +12,16 @@ export const STAGES = [
 export const REFLECT_TARGET = 0.85; // HELIOS OD 0.85 -> need R >= 85%
 export const PEAK_TOLERANCE = 0.05; // a peak is correct within 5% each side
 export const PINNED_LOW_MATERIAL = "Al2O3"; // team decision: low-index layer is fixed
-export const HIGH_MATERIALS = ["TiO2", "Si3N4", "ZnS"]; // selectable high-index layer
+export const SELECTABLE_MATERIALS = ["TiO2", "Si3N4", "ZnS", "Al2O3", "SiO2", "MgF2"];
+// Low-index materials are selectable but can never win: with Al2O3 pinned as
+// the low layer, they make nL/nH >= 1, so R can never reach REFLECT_TARGET.
+export const LOW_MATERIALS = ["SiO2", "MgF2"];
 export const SUBSTRATE_N = 1.52; // glass substrate
+
+// Pure: can a stack whose first layer is this material ever reach the target?
+export function canMaterialWin(material) {
+  return !LOW_MATERIALS.includes(material);
+}
 
 export function createState() {
   return { stageIndex: 0, angleLocked: false, solved: [false, false, false] };
