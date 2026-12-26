@@ -1,4 +1,4 @@
-// Level 02 pure game logic: three-stage Bragg-mirror level against HELIOS's
+// Level 01 pure game logic: three-stage Bragg-mirror level against HELIOS's
 // cone vision. No physics in this file — all numbers come from
 // js/physics/bragg.js (team-owned) and are passed in as arguments.
 

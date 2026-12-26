@@ -10,7 +10,7 @@ import {
   isLevelComplete,
   isPeakMatched,
   isStageSolved,
-} from "../../../js/levels/level02/logic.js";
+} from "../../../js/levels/level01/logic.js";
 
 describe("isPeakMatched (±5% of the peak)", () => {
   const blue = STAGES[0]; // 420 nm
