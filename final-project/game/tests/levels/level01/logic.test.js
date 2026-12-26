@@ -3,7 +3,9 @@ import {
   STAGES,
   REFLECT_TARGET,
   PEAK_TOLERANCE,
+  SELECTABLE_MATERIALS,
   applyStageResult,
+  canMaterialWin,
   canMoveAngle,
   createState,
   formatStageObjective,
@@ -67,6 +69,20 @@ describe("applyStageResult (state machine + angle lock)", () => {
     s = applyStageResult(s, 999, 0.1);
     expect(s.stageIndex).toBe(1);
     expect(canMoveAngle(s)).toBe(false);
+  });
+});
+
+describe("selectable materials", () => {
+  it("allows all six materials", () => {
+    expect(SELECTABLE_MATERIALS).toEqual(["TiO2", "Si3N4", "ZnS", "Al2O3", "SiO2", "MgF2"]);
+  });
+  it("low-index materials can never win, high-index ones can", () => {
+    expect(canMaterialWin("SiO2")).toBe(false);
+    expect(canMaterialWin("MgF2")).toBe(false);
+    expect(canMaterialWin("TiO2")).toBe(true);
+    expect(canMaterialWin("Si3N4")).toBe(true);
+    expect(canMaterialWin("ZnS")).toBe(true);
+    expect(canMaterialWin("Al2O3")).toBe(true); // nL/nH = 1 -> R stays negative
   });
 });
 
