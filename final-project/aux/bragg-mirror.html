@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bragg Mirror Calculator — aux</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+  main { width: 100%; max-width: 560px; }
+  h1 { font-size: 1.25rem; margin: 0 0 0.25rem; }
+  .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 1.5rem; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .panel h2 {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 0 0 0.75rem;
+  }
+  label { display: block; font-size: 0.9rem; margin-bottom: 0.75rem; }
+  label .val { color: var(--accent); font-variant-numeric: tabular-nums; }
+  select, input[type="number"] {
+    width: 100%;
+    margin-top: 0.25rem;
+    padding: 0.4rem 0.5rem;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.95rem;
+  }
+  input[type="range"] { width: 100%; margin-top: 0.35rem; accent-color: var(--accent); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+  .results { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .result {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.6rem 0.75rem;
+  }
+  .result .k { font-size: 0.75rem; color: var(--muted); }
+  .result .v { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+  .result .v small { font-size: 0.75rem; color: var(--muted); }
+  .formula {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-family: ui-monospace, monospace;
+    margin-top: 0.9rem;
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bragg Mirror Calculator</h1>
+  <p class="sub">Auxiliary tool — computes the Bragg wavelength for a two-layer stack.</p>
+
+  <div class="panel">
+    <h2>Layers</h2>
+    <div class="row">
+      <label>Layer 1 material
+        <select id="mat1"></select>
+      </label>
+      <label>Layer 2 material
+        <select id="mat2"></select>
+      </label>
+    </div>
+    <div class="row">
+      <label>Thickness d1 (nm)
+        <input type="number" id="d1" min="0" step="1" value="100">
+      </label>
+      <label>Thickness d2 (nm)
+        <input type="number" id="d2" min="0" step="1" value="100">
+      </label>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Light angle</h2>
+    <label>Incidence angle θ (degrees from the normal): <span class="val" id="thetaVal">0°</span>
+      <input type="range" id="theta" min="0" max="89" step="0.5" value="0">
+    </label>
+  </div>
+
+  <div class="panel">
+    <h2>Results</h2>
+    <div class="results">
+      <div class="result">
+        <div class="k">n₁ / n₂</div>
+        <div class="v"><span id="nOut">–</span></div>
+      </div>
+      <div class="result">
+        <div class="k">d<sub>total</sub> = d1 + d2</div>
+        <div class="v"><span id="dOut">–</span> <small>nm</small></div>
+      </div>
+      <div class="result">
+        <div class="k">n<sub>avg</sub> = (d1·n1 + d2·n2) / d<sub>total</sub></div>
+        <div class="v"><span id="navgOut">–</span></div>
+      </div>
+      <div class="result">
+        <div class="k">λB normal = 2(n1·d1 + n2·d2)</div>
+        <div class="v"><span id="lambdaNormal">–</span> <small>nm</small></div>
+      </div>
+      <div class="result" style="grid-column: 1 / -1;">
+        <div class="k">λB(θ) = 2·d<sub>total</sub>·√(n<sub>avg</sub>² − sin²θ)</div>
+        <div class="v"><span id="lambdaAngle">–</span> <small>nm</small></div>
+      </div>
+    </div>
+    <p class="formula">At θ = 0 both formulas agree: 2·d<sub>total</sub>·n<sub>avg</sub> = 2(n1·d1 + n2·d2).</p>
+  </div>
+</main>
+
+<script>
+  // Material table (refractive indices at the design wavelength).
+  const MATERIALS = {
+    TiO2:  2.61,
+    SiO2:  1.46,
+    Si3N4: 2.02,
+    ZnS:   2.37,
+    Al2O3: 1.77,
+    MgF2:  1.37,
+  };
+
+  const mat1 = document.getElementById('mat1');
+  const mat2 = document.getElementById('mat2');
+  for (const [name, n] of Object.entries(MATERIALS)) {
+    mat1.add(new Option(`${name} (n = ${n.toFixed(2)})`, name));
+    mat2.add(new Option(`${name} (n = ${n.toFixed(2)})`, name));
+  }
+  mat1.value = 'TiO2';
+  mat2.value = 'SiO2';
+
+  const d1El = document.getElementById('d1');
+  const d2El = document.getElementById('d2');
+  const thetaEl = document.getElementById('theta');
+  const thetaVal = document.getElementById('thetaVal');
+
+  function compute() {
+    const n1 = MATERIALS[mat1.value];
+    const n2 = MATERIALS[mat2.value];
+    const d1 = parseFloat(d1El.value) || 0;
+    const d2 = parseFloat(d2El.value) || 0;
+    const thetaDeg = parseFloat(thetaEl.value) || 0;
+    const theta = thetaDeg * Math.PI / 180;
+
+    const dTotal = d1 + d2;
+    const nAvg = dTotal > 0 ? (d1 * n1 + d2 * n2) / dTotal : 0;
+
+    // Normal incidence.
+    const lambdaNormal = 2 * (n1 * d1 + n2 * d2);
+
+    // Off-normal incidence.
+    const sinSq = Math.sin(theta) ** 2;
+    const radicand = nAvg * nAvg - sinSq;
+    const lambdaAngle = radicand > 0 ? 2 * dTotal * Math.sqrt(radicand) : NaN;
+
+    thetaVal.textContent = `${thetaDeg}°`;
+    document.getElementById('nOut').textContent = `${n1.toFixed(2)} / ${n2.toFixed(2)}`;
+    document.getElementById('dOut').textContent = dTotal.toFixed(1);
+    document.getElementById('navgOut').textContent = nAvg.toFixed(4);
+    document.getElementById('lambdaNormal').textContent = lambdaNormal.toFixed(1);
+    document.getElementById('lambdaAngle').textContent =
+      Number.isNaN(lambdaAngle) ? 'TIR (no propagating mode)' : lambdaAngle.toFixed(1);
+  }
+
+  for (const el of [mat1, mat2, d1El, d2El, thetaEl]) {
+    el.addEventListener('input', compute);
+  }
+  compute();
+</script>
+</body>
+</html>
