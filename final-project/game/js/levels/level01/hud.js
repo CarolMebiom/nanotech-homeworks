@@ -1,7 +1,13 @@
 // Level 01 HUD: controls -> physics -> stage logic -> DOM.
 // The selected material is always the high-index layer; Al2O3 is pinned low.
 import { braggWavelength, refractiveIndex, stackReflectance } from "../../physics/bragg.js";
-import { PINNED_LOW_MATERIAL, SELECTABLE_MATERIALS, SUBSTRATE_N, canMaterialWin } from "./logic.js";
+import {
+  PINNED_LOW_MATERIAL,
+  SELECTABLE_MATERIALS,
+  SUBSTRATE_N,
+  canMaterialWin,
+  pinnedD2For,
+} from "./logic.js";
 import {
   advanceState,
   canMoveAngle,
@@ -39,15 +45,20 @@ export function computeStack({ material, d1, d2, thetaDeg, N }) {
 }
 
 // Recomputes the HUD from the current control values, advancing the stage
-// machine when the current stage is solved. Returns the new state + numbers.
+// machine when the current stage is solved. The low-layer thickness d2 is
+// pinned per stage (team decision): stage-check uses the current stage's
+// pinned d2, display uses the next stage's, so canvas and readouts agree.
 export function updateHud(hud, state, params) {
-  const { lambdaB, reflectance } = computeStack(params);
-  const next = advanceState(state, lambdaB, reflectance);
-  const info = stageInfo(next, lambdaB, reflectance);
+  const check = computeStack({ ...params, d2: pinnedD2For(state) });
+  const next = advanceState(state, check.lambdaB, check.reflectance);
+  const display = computeStack({ ...params, d2: pinnedD2For(next) });
+  const info = stageInfo(next, display.lambdaB, display.reflectance);
   const complete = isLevelComplete(next);
 
-  hud.readout.textContent = formatLambdaB(lambdaB);
-  hud.t0.textContent = formatReflectance(reflectance);
+  hud.d2.value = pinnedD2For(next);
+  hud.d2.disabled = true;
+  hud.readout.textContent = formatLambdaB(display.lambdaB);
+  hud.t0.textContent = formatReflectance(display.reflectance);
   hud.objective.textContent = formatObjective(next, info.stage);
   if (!canMaterialWin(params.material) && !complete) {
     hud.objective.textContent += " // low-index pick: R can never reach 85%";
@@ -55,11 +66,12 @@ export function updateHud(hud, state, params) {
   hud.objective.style.color = complete ? "var(--green)" : "var(--ink)";
   hud.theta.disabled = !canMoveAngle(next);
   hud.complete.disabled = !complete;
-  return { state: next, lambdaB, reflectance, complete };
+  return { state: next, lambdaB: display.lambdaB, reflectance: display.reflectance, complete };
 }
 
 export function wireControls(hud, onChange) {
-  for (const el of [hud.material, hud.d1, hud.d2, hud.theta, hud.n]) {
+  // d2 is pinned per stage and disabled — not wired.
+  for (const el of [hud.material, hud.d1, hud.theta, hud.n]) {
     el.addEventListener("input", onChange);
   }
 }

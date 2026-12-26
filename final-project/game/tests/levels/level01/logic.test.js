@@ -12,6 +12,7 @@ import {
   isLevelComplete,
   isPeakMatched,
   isStageSolved,
+  pinnedD2For,
 } from "../../../js/levels/level01/logic.js";
 
 describe("isPeakMatched (±5% of the peak)", () => {
@@ -91,5 +92,20 @@ describe("formatStageObjective", () => {
     expect(formatStageObjective(STAGES[2])).toBe(
       "λB within ±5% of 560 nm and R ≥ 85% (red // L cones)"
     );
+  });
+});
+
+describe("pinnedD2For (per-stage low-layer thickness pin)", () => {
+  it("pins d2=50 for stage 0 (420 nm)", () => {
+    expect(pinnedD2For({ stageIndex: 0 })).toBe(50);
+  });
+  it("pins d2=50 for stage 1 (530 nm)", () => {
+    expect(pinnedD2For({ stageIndex: 1 })).toBe(50);
+  });
+  it("pins d2=58 for stage 2 (560 nm)", () => {
+    expect(pinnedD2For({ stageIndex: 2 })).toBe(58);
+  });
+  it("clamps to the last stage when the level is complete", () => {
+    expect(pinnedD2For({ stageIndex: 3 })).toBe(58);
   });
 });
