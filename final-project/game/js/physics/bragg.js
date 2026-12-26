@@ -16,7 +16,7 @@ export function transmission(lambda_nm, params) {
 }
 
 // ---------------------------------------------------------------------------
-// Level 02 (mission 2, HELIOS cone vision). Model provided by the team.
+// Level 01 (mission 1, HELIOS cone vision). Model provided by the team.
 // ---------------------------------------------------------------------------
 
 // Refractive indices at visible wavelengths (team-provided table).
