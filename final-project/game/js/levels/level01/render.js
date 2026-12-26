@@ -9,9 +9,8 @@ import {
 } from "../../physics/bragg.js";
 import { PINNED_LOW_MATERIAL, STAGES, SUBSTRATE_N, isLevelComplete } from "./logic.js";
 
-export const LAM_MIN = 400;
-export const LAM_MAX = 900;
-export const LAM0 = 700;
+export const LAM_MIN = 350;
+export const LAM_MAX = 650;
 
 // wavelength (nm) -> x pixel inside the spectrum panel
 export function lamToX(lam, px0, px1) {
@@ -95,7 +94,7 @@ export function drawLevel(ctx, width, height, params, state) {
   ctx.fillStyle = "#ff8a3d";
   ctx.textAlign = "left";
   ctx.fillText("HELIOS signal", 8, 30);
-  ctx.fillText(`λ₀ = 700 nm  θ = ${params.thetaDeg}°`, 8, 46);
+  ctx.fillText(`θ = ${params.thetaDeg}°`, 8, 46);
   drawWave(ctx, 66, 5, 300, amp * Math.sqrt(R), 0.45, -1);
   ctx.fillText("reflected", 8, 330);
   drawWave(ctx, sx + sw + 6, 330, 260, Math.max(1.2, amp * Math.sqrt(T)), 0.5 * T + 0.1, 1);
@@ -131,25 +130,14 @@ export function drawLevel(ctx, width, height, params, state) {
     else ctx.lineTo(px, py);
   }
   ctx.stroke();
-  // λ0 marker
-  const x0m = lamToX(LAM0, px0, px1);
-  ctx.strokeStyle = "#ff8a3d";
-  ctx.setLineDash([5, 5]);
-  ctx.beginPath();
-  ctx.moveTo(x0m, py0 + 26);
-  ctx.lineTo(x0m, py1);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillStyle = "#ff8a3d";
-  ctx.textAlign = "center";
-  ctx.fillText("λ₀", x0m, py1 + 16);
   // gap marker, clamped inside the panel
   const xg = clampGapX(lambdaB, px0, px1);
   ctx.fillStyle = "rgba(53,224,255,0.9)";
   ctx.fillText(`gap: ${Math.round(lambdaB)} nm`, xg, py0 + 40);
 
-  // cone-peak target indicators: one vertical marker per stage peak.
-  // Green ✓ = suppressed, orange = current target, dim = still to come.
+  // cone-peak target indicators: one vertical marker per stage peak,
+  // each in its own color (from STAGES[i].color).
+  // Solid + ✓ = suppressed, thick = current target, thin dashed = to come.
   if (state) {
     const done = isLevelComplete(state);
     ctx.font = "10px monospace";
@@ -158,7 +146,8 @@ export function drawLevel(ctx, width, height, params, state) {
       const x = lamToX(STAGES[i].peak, px0, px1);
       const solved = state.solved[i];
       const current = !done && i === state.stageIndex;
-      ctx.strokeStyle = solved ? "#4fd58a" : current ? "#ff8a3d" : "#1c3a5c";
+      ctx.strokeStyle = STAGES[i].color;
+      ctx.globalAlpha = solved || current ? 1 : 0.35;
       ctx.lineWidth = current ? 2 : 1;
       ctx.setLineDash(solved ? [] : [3, 3]);
       ctx.beginPath();
@@ -166,8 +155,9 @@ export function drawLevel(ctx, width, height, params, state) {
       ctx.lineTo(x, py1);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = solved ? "#4fd58a" : current ? "#ff8a3d" : "#6f8cab";
+      ctx.fillStyle = STAGES[i].color;
       ctx.fillText(solved ? "✓" : `${STAGES[i].peak}`, x, py1 + 16);
+      ctx.globalAlpha = 1;
     }
     ctx.lineWidth = 2;
   }

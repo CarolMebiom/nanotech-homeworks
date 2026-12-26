@@ -36,7 +36,7 @@ describe("formatting", () => {
   it("formats the staged objective and the all-clear", () => {
     const s = createState();
     expect(formatObjective(s, STAGES[0])).toBe(
-      "STAGE 1/3 — λB within ±5% of 420 nm and R ≥ 85% (blue // S cones)"
+      "STAGE 1/3 — λB within ±0.5% of 420 nm and R ≥ 85% (blue // S cones)"
     );
     const done = { stageIndex: 2, angleLocked: true, solved: [true, true, true] };
     expect(formatObjective(done, STAGES[2])).toContain("ALL CONE PEAKS BLINDED");

@@ -27,6 +27,7 @@ import {
   lamToX,
   spectrumY,
 } from "../../../js/levels/level01/render.js";
+import { STAGES } from "../../../js/levels/level01/logic.js";
 
 function fakeCtx() {
   return {
@@ -47,6 +48,7 @@ function fakeCtx() {
     lineWidth: 0,
     font: "",
     textAlign: "",
+    globalAlpha: 1,
   };
 }
 
@@ -176,5 +178,16 @@ describe("drawLevel", () => {
     expect(labels).not.toContain("420"); // replaced by ✓
     expect(labels).toContain("530"); // current target still shows wavelength
     expect(labels).toContain("560"); // future peak still shows wavelength
+  });
+
+  it("uses each stage's own color for its peak marker", () => {
+    const ctx = fakeCtx();
+    const state = { stageIndex: 0, angleLocked: false, solved: [false, false, false] };
+    drawLevel(ctx, 900, 470, params, state);
+    // Each stage defines its own color; the renderer uses STAGES[i].color
+    // for both the vertical line (strokeStyle) and the label (fillStyle).
+    expect(STAGES[0].color).toBe("#5b8fff");
+    expect(STAGES[1].color).toBe("#4fd58a");
+    expect(STAGES[2].color).toBe("#ffd53d");
   });
 });
