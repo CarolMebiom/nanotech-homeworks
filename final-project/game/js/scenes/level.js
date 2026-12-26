@@ -43,7 +43,12 @@ export function openLevel(missionIndex) {
         objective: document.getElementById("hud-objective"),
         readout: document.getElementById("hud-readout"),
         t0: document.getElementById("hud-t0"),
-        slider: document.getElementById("slider-d"),
+        slider: document.getElementById("slider-d1"),
+        material: document.getElementById("sel-material"),
+        d1: document.getElementById("slider-d1"),
+        d2: document.getElementById("slider-d2"),
+        theta: document.getElementById("slider-theta"),
+        n: document.getElementById("slider-n"),
         complete: document.getElementById("btn-complete"),
       },
     });
