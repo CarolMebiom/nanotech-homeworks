@@ -3,6 +3,7 @@ import { createState } from "../../../../js/levels/level01/blue/logic.js";
 import {
   applyStateToControls,
   buildPanelDom,
+  pinnedNoteText,
   readControls,
   snapD1ToWindow,
   updateHud,
@@ -46,6 +47,26 @@ describe("buildPanelDom", () => {
     const { left, right } = windowPercents();
     expect(left).toBeCloseTo(36, 5);
     expect(right).toBeCloseTo(56, 5);
+  });
+
+  it("acceptance 4: static Al2O3 note renders; no control exists for d2", () => {
+    const { root, refs } = setup();
+    expect(pinnedNoteText()).toBe("Al2O3 · n = 1.77 · d2 = 50 nm (pinned)");
+    expect(refs.pinnedNote.textContent).toBe("Al2O3 · n = 1.77 · d2 = 50 nm (pinned)");
+    // exactly four controls: the material select + d1/θ/N sliders — none for d2
+    const controls = root.querySelectorAll("input, select");
+    expect(controls.length).toBe(4);
+    for (const el of controls) {
+      expect(el.className).not.toContain("d2");
+    }
+    expect(root.querySelector(".ctl-d2")).toBeNull();
+    expect(root.textContent).not.toContain("slider-d2");
+  });
+
+  it("has a RE-ROLL START button for an explicit new start", () => {
+    const { refs } = setup();
+    expect(refs.reroll.tagName).toBe("BUTTON");
+    expect(refs.reroll.textContent).toBe("RE-ROLL START");
   });
 });
 

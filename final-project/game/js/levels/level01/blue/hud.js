@@ -16,10 +16,13 @@ import {
   panelStatus,
 } from "./win.js";
 import {
+  D1_STEP,
   D1_TRACK,
   D1_WINDOW,
   N_MAX,
   N_MIN,
+  PINNED_LOW_D2,
+  PINNED_LOW_MATERIAL,
   SELECTABLE_MATERIALS,
   THETA_MAX,
   THETA_MIN,
@@ -51,7 +54,7 @@ export function buildPanelDom(root) {
       <div class="ctl-row">
         <span class="ctl-label">d1 nm</span>
         <span class="slider-wrap">
-          <input type="range" class="ctl-d1" min="${D1_TRACK.min}" max="${D1_TRACK.max}" step="0.05" />
+          <input type="range" class="ctl-d1" min="${D1_TRACK.min}" max="${D1_TRACK.max}" step="${D1_STEP}" />
           <span class="cal-ruler"></span>
         </span>
       </div>
@@ -72,8 +75,12 @@ export function buildPanelDom(root) {
       <div class="box ro-n"></div>
       <div class="box ro-cal"></div>
     </div>
+    <div class="panel-pinned-note"></div>
     <div class="panel-objective"></div>
     <div class="panel-hint" hidden></div>
+    <div class="panel-footer">
+      <button type="button" class="btn small panel-reroll">RE-ROLL START</button>
+    </div>
   `;
   const refs = {
     root,
@@ -85,6 +92,8 @@ export function buildPanelDom(root) {
     badge: root.querySelector(".panel-badge"),
     hint: root.querySelector(".panel-hint"),
     objective: root.querySelector(".panel-objective"),
+    pinnedNote: root.querySelector(".panel-pinned-note"),
+    reroll: root.querySelector(".panel-reroll"),
     lambda: root.querySelector(".ro-lambda"),
     r: root.querySelector(".ro-r"),
     d1out: root.querySelector(".ro-d1"),
@@ -96,7 +105,16 @@ export function buildPanelDom(root) {
   buildCalibrationRuler(root.querySelector(".cal-ruler"));
   refs.objective.textContent = formatObjective();
   refs.calOut.textContent = formatCalibration();
+  refs.pinnedNote.textContent = pinnedNoteText();
   return refs;
+}
+
+// Static note for the pinned low layer. The Al2O3 layer (n = 1.77, d2 = 50 nm)
+// has NO control anywhere in the panel — it appears only as this note and as
+// the drawn layer in the stack render. Built from the shared constants and
+// the team-owned physics table, never hardcoded.
+export function pinnedNoteText() {
+  return `${PINNED_LOW_MATERIAL} · n = ${refractiveIndex(PINNED_LOW_MATERIAL)} · d2 = ${PINNED_LOW_D2} nm (pinned)`;
 }
 
 // Team decision (PR-25): show each material's refractive index in the

@@ -3,7 +3,9 @@
 // via imports. The follow-up green/red panels mirror this file and change
 // only the PANEL config block.
 import { braggWavelength, refractiveIndex, stackReflectance } from "../../../physics/bragg.js";
+import { rollInitialState } from "../rng.js";
 import {
+  D1_STEP,
   D1_WINDOW,
   MAX_PHYSICAL_LAYERS,
   N_MAX,
@@ -27,8 +29,8 @@ export const PANEL = {
   spectrumDomain: [280, 480], // nm shown on the transmission spectrum
 };
 
-// Initial state: an intruder material (Si3N4) at the window edge, so the
-// panel starts unsolved and the player must experiment.
+// Deterministic default state: the randomizer's fallback and a convenience
+// for tests. An intruder material (Si3N4) at the window edge, always unsolved.
 export function createState() {
   return { material: "Si3N4", d1: D1_WINDOW.min, thetaDeg: 0, N: 3 };
 }
@@ -106,6 +108,29 @@ export function isSolved(state) {
   if (!validateState(state)) return false;
   const { lambdaB, reflectance } = computePanel(state);
   return isD1InWindow(state.d1) && isPeakMatched(lambdaB) && isReflectanceMet(reflectance);
+}
+
+// Randomized starting controls (shared level rule, implemented in
+// ../rng.js): uniform over all six materials (decoys included), d1 uniform on
+// the calibration-window grid, theta uniform in 0–25°, N uniform in 1–16 —
+// re-rolled until the start does NOT satisfy the win condition, so the panel
+// never starts already solved. Never randomized: the win condition, the
+// calibration window, the pinned d2, the angle range, and the physics.
+// `rng` is a mulberry32 stream (see ../rng.js); the same seed always
+// reproduces the same start.
+export function randomInitialState(rng) {
+  return rollInitialState(rng, {
+    materials: SELECTABLE_MATERIALS,
+    d1Min: D1_WINDOW.min,
+    d1Max: D1_WINDOW.max,
+    d1Step: D1_STEP,
+    thetaMin: THETA_MIN,
+    thetaMax: THETA_MAX,
+    nMin: N_MIN,
+    nMax: N_MAX,
+    isSolved,
+    fallback: createState(),
+  });
 }
 
 // Pure: graceful hint for decoy materials. With Al2O3 pinned as the low

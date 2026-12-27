@@ -10,8 +10,11 @@ import {
   isPeakMatched,
   isReflectanceMet,
   isSolved,
+  randomInitialState,
   validateState,
 } from "../../../../js/levels/level01/blue/logic.js";
+import { mulberry32 } from "../../../../js/levels/level01/rng.js";
+import { SELECTABLE_MATERIALS } from "../../../../js/levels/level01/shared.js";
 
 // NOTE: unlike the engine tests, these acceptance tests run against the REAL
 // team-owned physics module (js/physics/bragg.js) on purpose: the verification
@@ -152,6 +155,49 @@ describe("decoys stay graceful (never a crash, never NaN, never a win)", () => {
     expect(decoyHint(winning({ material: "TiO2" }))).toBeNull();
     expect(decoyHint(winning({ material: "ZnS" }))).toBeNull();
     expect(decoyHint(winning({ material: "Si3N4" }))).toBeNull();
+  });
+});
+
+describe("randomized initial state (acceptance 1–3)", () => {
+  it("acceptance 1: a fixed seed is deterministic; a different seed differs", () => {
+    const a1 = randomInitialState(mulberry32(12345));
+    const a2 = randomInitialState(mulberry32(12345));
+    expect(a1).toEqual(a2);
+    expect(randomInitialState(mulberry32(999))).not.toEqual(a1);
+  });
+
+  it("the re-roll sequence is deterministic for a fixed seed", () => {
+    const r1 = mulberry32(777);
+    const r2 = mulberry32(777);
+    for (let i = 0; i < 5; i++) {
+      expect(randomInitialState(r1)).toEqual(randomInitialState(r2));
+    }
+  });
+
+  it("acceptance 2: no seed starts solved (sweep of 1000 seeds)", () => {
+    for (let seed = 0; seed < 1000; seed++) {
+      expect(isSolved(randomInitialState(mulberry32(seed)))).toBe(false);
+    }
+  });
+
+  it("acceptance 3: every start is inside the allowed ranges (1000 seeds)", () => {
+    const seenMaterials = new Set();
+    for (let seed = 0; seed < 1000; seed++) {
+      const s = randomInitialState(mulberry32(seed));
+      expect(validateState(s)).toBe(true);
+      expect(s.d1).toBeGreaterThanOrEqual(44);
+      expect(s.d1).toBeLessThanOrEqual(49);
+      expect(s.thetaDeg).toBeGreaterThanOrEqual(0);
+      expect(s.thetaDeg).toBeLessThanOrEqual(25);
+      expect(Number.isInteger(s.thetaDeg)).toBe(true);
+      expect(Number.isInteger(s.N)).toBe(true);
+      expect(s.N).toBeGreaterThanOrEqual(1);
+      expect(s.N).toBeLessThanOrEqual(16);
+      expect(SELECTABLE_MATERIALS).toContain(s.material);
+      seenMaterials.add(s.material);
+    }
+    // uniform over all six, decoys included: every material appears
+    expect(seenMaterials.size).toBe(6);
   });
 });
 

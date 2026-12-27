@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import level01, { allPanelsSolved } from "../../../js/levels/level01/index.js";
+import level01, { allPanelsSolved, resolveSessionSeed } from "../../../js/levels/level01/index.js";
 
 // Page-container tests: the container mounts the registered panels side by
-// side and drives COMPLETE MISSION from their aggregated solved flags.
-// jsdom has no canvas 2D context, so getContext is stubbed.
+// side, resolves the session seed (?seed= URL parameter, else Math.random),
+// gives each panel its own PRNG seed, and drives COMPLETE MISSION from their
+// aggregated solved flags. jsdom has no canvas 2D context, so getContext is
+// stubbed.
 function stubCanvas() {
   const fake = {
     clearRect: vi.fn(),
@@ -26,7 +28,7 @@ function stubCanvas() {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(fake);
 }
 
-function setup() {
+function setup(seed) {
   document.body.innerHTML = `
     <div id="level-panels"></div>
     <button id="btn-complete" disabled></button>
@@ -35,6 +37,7 @@ function setup() {
   return {
     container: document.getElementById("level-panels"),
     complete: document.getElementById("btn-complete"),
+    seed,
   };
 }
 
@@ -42,6 +45,17 @@ function setControl(root, selector, value) {
   const el = root.querySelector(selector);
   el.value = value;
   el.dispatchEvent(new Event("input"));
+}
+
+// Observable start of the mounted panel (controls + readouts).
+function snapshotStart(container) {
+  const root = container.querySelector(".bragg-panel");
+  return {
+    material: root.querySelector(".ctl-material").value,
+    d1: root.querySelector(".ro-d1").textContent,
+    theta: root.querySelector(".ro-theta").textContent,
+    n: root.querySelector(".ro-n").textContent,
+  };
 }
 
 describe("allPanelsSolved", () => {
@@ -54,9 +68,18 @@ describe("allPanelsSolved", () => {
   });
 });
 
+describe("resolveSessionSeed", () => {
+  it("prefers an explicit override, then the ?seed= URL parameter, then random", () => {
+    expect(resolveSessionSeed(42, "?seed=7", () => 0.5)).toBe(42);
+    expect(resolveSessionSeed(undefined, "?seed=7", () => 0.5)).toBe(7);
+    expect(resolveSessionSeed(undefined, "", () => 0.5)).toBe(2147483648);
+    expect(resolveSessionSeed(undefined, "?seed=abc", () => 0.25)).toBe(1073741824);
+  });
+});
+
 describe("page container", () => {
   it("mounts the blue panel and keeps COMPLETE disabled until it is solved", () => {
-    const ctx = setup();
+    const ctx = setup(20260727);
     level01.start(ctx);
     expect(ctx.container.querySelectorAll(".bragg-panel").length).toBe(1);
     expect(ctx.complete.disabled).toBe(true);
@@ -76,9 +99,39 @@ describe("page container", () => {
     expect(ctx.container.innerHTML).toBe("");
   });
 
+  it("shows the session seed discreetly under the panels", () => {
+    const ctx = setup(31337);
+    level01.start(ctx);
+    const seedLine = ctx.container.querySelector(".level-seed");
+    expect(seedLine.textContent).toBe("seed 31337");
+    expect(seedLine.title).toContain("?seed=31337");
+    level01.stop();
+  });
+
+  it("reproduces the same start for a fixed seed across restarts", () => {
+    const ctx = setup(5150);
+    level01.start(ctx);
+    const first = snapshotStart(ctx.container);
+    level01.stop();
+    level01.start(ctx);
+    expect(snapshotStart(ctx.container)).toEqual(first);
+    level01.stop();
+  });
+
+  it("a different seed yields a different start", () => {
+    const ctx = setup(1);
+    level01.start(ctx);
+    const first = snapshotStart(ctx.container);
+    level01.stop();
+    ctx.seed = 2;
+    level01.start(ctx);
+    expect(snapshotStart(ctx.container)).not.toEqual(first);
+    level01.stop();
+  });
+
   it("stop() is safe to call when nothing is running", () => {
     level01.stop();
-    const ctx = setup();
+    const ctx = setup(9);
     level01.start(ctx);
     level01.stop();
     level01.stop(); // no throw
