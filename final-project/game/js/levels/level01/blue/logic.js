@@ -1,0 +1,121 @@
+// Blue panel (420 nm, S cones) pure game logic. No physics formulas in this
+// file — every physical number comes from js/physics/bragg.js (team-owned)
+// via imports. The follow-up green/red panels mirror this file and change
+// only the PANEL config block.
+import { braggWavelength, refractiveIndex, stackReflectance } from "../../../physics/bragg.js";
+import {
+  D1_WINDOW,
+  MAX_PHYSICAL_LAYERS,
+  N_MAX,
+  N_MIN,
+  PEAK_TOLERANCE,
+  PINNED_LOW_D2,
+  PINNED_LOW_MATERIAL,
+  REFLECT_TARGET,
+  SELECTABLE_MATERIALS,
+  SUBSTRATE_N,
+  THETA_MAX,
+  THETA_MIN,
+} from "../shared.js";
+
+// Panel configuration: cone peak, accent color, spectrum domain.
+export const PANEL = {
+  id: "blue",
+  label: "BLUE // S CONES",
+  peak: 420, // nm, S-cone peak
+  accent: "#5b8fff",
+  spectrumDomain: [280, 480], // nm shown on the transmission spectrum
+};
+
+// Initial state: an intruder material (Si3N4) at the window edge, so the
+// panel starts unsolved and the player must experiment.
+export function createState() {
+  return { material: "Si3N4", d1: D1_WINDOW.min, thetaDeg: 0, N: 3 };
+}
+
+// Pure: is every control inside its hard limits? Direct state injection
+// outside these bounds is rejected (see applyParams).
+export function validateState(state) {
+  return (
+    SELECTABLE_MATERIALS.includes(state.material) &&
+    Number.isFinite(state.d1) &&
+    state.d1 >= D1_WINDOW.min &&
+    state.d1 <= D1_WINDOW.max &&
+    Number.isFinite(state.thetaDeg) &&
+    state.thetaDeg >= THETA_MIN &&
+    state.thetaDeg <= THETA_MAX &&
+    Number.isInteger(state.N) &&
+    state.N >= N_MIN &&
+    state.N <= N_MAX &&
+    2 * state.N <= MAX_PHYSICAL_LAYERS
+  );
+}
+
+// Pure transition: apply control params to the state. Params that fail
+// validation are rejected — the previous state is returned unchanged.
+export function applyParams(state, params) {
+  const next = {
+    material: params.material,
+    d1: params.d1,
+    thetaDeg: params.thetaDeg,
+    N: params.N,
+  };
+  return validateState(next) ? next : state;
+}
+
+// Pure: hard clamp of a raw slider value into the calibration window.
+export function clampD1(raw) {
+  return Math.min(D1_WINDOW.max, Math.max(D1_WINDOW.min, raw));
+}
+
+// Physics calls (team-owned module): λB(θ) of the layer pair and the
+// reflectance of the N-period stack on glass.
+export function computePanel(state) {
+  const n1 = refractiveIndex(state.material);
+  const n2 = refractiveIndex(PINNED_LOW_MATERIAL);
+  return {
+    lambdaB: braggWavelength({
+      n1,
+      d1: state.d1,
+      n2,
+      d2: PINNED_LOW_D2,
+      thetaDeg: state.thetaDeg,
+    }),
+    reflectance: stackReflectance({ nH: n1, nL: n2, nS: SUBSTRATE_N, N: state.N }),
+  };
+}
+
+// Win condition — all three must hold simultaneously:
+// 1. d1 inside the calibration window, 2. λB(θ) within ±0.5% of the cone
+// peak, 3. R >= 85%.
+export function isD1InWindow(d1) {
+  return d1 >= D1_WINDOW.min && d1 <= D1_WINDOW.max;
+}
+
+export function isPeakMatched(lambdaB) {
+  // The tiny epsilon keeps the inclusive ±tolerance boundary honest against
+  // floating-point noise (0.005 * 420 and 420 - 417.9 differ in the last bits).
+  return Math.abs(lambdaB - PANEL.peak) <= PEAK_TOLERANCE * PANEL.peak + 1e-9;
+}
+
+export function isReflectanceMet(reflectance) {
+  return reflectance >= REFLECT_TARGET;
+}
+
+export function isSolved(state) {
+  if (!validateState(state)) return false;
+  const { lambdaB, reflectance } = computePanel(state);
+  return isD1InWindow(state.d1) && isPeakMatched(lambdaB) && isReflectanceMet(reflectance);
+}
+
+// Pure: graceful hint for decoy materials. With Al2O3 pinned as the low
+// layer, a high layer with nL/nH >= 1 can never reach the reflectance
+// target: nL/nH > 1 makes R fall as N grows, nL/nH = 1 keeps R below zero.
+// Never reveals which material CAN win.
+export function decoyHint(state) {
+  if (!SELECTABLE_MATERIALS.includes(state.material)) return null;
+  const ratio = refractiveIndex(PINNED_LOW_MATERIAL) / refractiveIndex(state.material);
+  if (ratio > 1) return "contrast inverted (nL/nH > 1): R falls as N grows — R cannot reach 85%";
+  if (ratio === 1) return "no index contrast (nL/nH = 1): R cannot reach 85%";
+  return null;
+}

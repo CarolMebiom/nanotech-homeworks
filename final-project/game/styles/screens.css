@@ -164,61 +164,157 @@
   font-size: 13px;
 }
 
-/* level screen */
-#game-canvas {
+/* level screen: independent Bragg-mirror panels, side by side; the flex wrap
+   stacks them responsively when the window is narrow. Each panel carries its
+   own accent color as the --accent custom property (set from its config). */
+#level-panels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.panel-slot {
+  flex: 1 1 300px;
+  min-width: 260px;
+  display: flex;
+}
+
+.bragg-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent, var(--cyan));
+  background: rgba(5, 12, 22, 0.5);
+  padding: 12px;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-label {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--accent, var(--cyan));
+}
+
+.panel-badge {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--green);
+  border: 1px solid var(--green);
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+
+.panel-canvas {
   width: 100%;
   border: 1px solid var(--line);
   background: #071019;
   display: block;
 }
 
-.hud {
+.panel-controls {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 14px;
+  gap: 8px;
 }
 
-/* Top row: slider + equation readouts + buttons. The objective lives on
-   its own row below, so its text changing never moves anything else. */
-.hud-row {
+.ctl-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
   align-items: center;
-}
-
-#hud-objective {
-  width: 100%;
-  text-align: left;
-}
-
-.hud .box {
-  border: 1px solid var(--line);
-  padding: 8px 12px;
-  font-size: 12px;
-  white-space: nowrap; /* HUD boxes never wrap: no layout shift on text change */
-}
-
-/* Give the layer-thickness control generous room so the row has slack
-   when the objective text flips between states. */
-.hud label[for="slider-d"] {
-  margin-left: 10px;
-}
-
-.hud label {
-  font-size: 12px;
+  gap: 8px;
+  font-size: 11px;
   color: var(--dim);
   letter-spacing: 0.1em;
 }
 
-input[type="range"] {
-  accent-color: var(--cyan);
-  width: 280px;
+.ctl-label {
+  flex: 0 0 76px;
 }
 
-.spacer {
+.bragg-panel select {
   flex: 1;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 2px 4px;
+}
+
+.bragg-panel input[type="range"] {
+  flex: 1;
+  width: 100%;
+  accent-color: var(--accent, var(--cyan));
+}
+
+/* d1 slider wrapper: the input plus the chamber-calibration ruler below it */
+.slider-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.cal-ruler {
+  position: relative;
+  height: 18px;
+  margin-top: 1px;
+}
+
+.cal-band {
+  position: absolute;
+  top: 0;
+  height: 5px;
+  background: var(--accent, var(--cyan));
+  opacity: 0.25;
+}
+
+.cal-tick {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 9px;
+  background: var(--accent, var(--cyan));
+}
+
+.cal-label {
+  position: absolute;
+  top: 9px;
+  transform: translateX(-50%);
+  font-size: 9px;
+  color: var(--dim);
+}
+
+.panel-readouts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.panel-readouts .box {
+  border: 1px solid var(--line);
+  padding: 4px 8px;
+  font-size: 11px;
+  white-space: nowrap; /* readout boxes never wrap: no layout shift */
+}
+
+.panel-objective {
+  font-size: 11px;
+  color: var(--dim);
+  line-height: 1.5;
+}
+
+.panel-hint {
+  font-size: 11px;
+  color: var(--orange);
+  line-height: 1.5;
 }
 
 .under-construction {
