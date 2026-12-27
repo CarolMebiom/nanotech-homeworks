@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  D1_TRACK,
+  D1_WINDOW,
   PANEL,
   applyParams,
   clampD1,
@@ -202,6 +204,13 @@ describe("randomized initial state (acceptance 1–3)", () => {
 });
 
 describe("win-condition predicates", () => {
+  it("keeps the calibration window inside the visible slider track (panel-owned constants)", () => {
+    expect(D1_WINDOW.min).toBe(44);
+    expect(D1_WINDOW.max).toBe(49);
+    expect(D1_TRACK.min).toBeLessThan(D1_WINDOW.min);
+    expect(D1_TRACK.max).toBeGreaterThan(D1_WINDOW.max);
+  });
+
   it("isPeakMatched uses ±0.5% of 420 nm (±2.1 nm)", () => {
     expect(isPeakMatched(420)).toBe(true);
     expect(isPeakMatched(417.9)).toBe(true);

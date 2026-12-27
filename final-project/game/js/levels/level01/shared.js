@@ -14,11 +14,9 @@ export const PINNED_LOW_D2 = 50; // nm
 
 export const SUBSTRATE_N = 1.52; // glass substrate index, passed to stackReflectance
 
-// High-layer thickness d1: the slider track shows the wider chamber range,
-// but the thumb is hard-clamped to the calibration window and state validation
-// rejects anything outside it (values outside are unreachable).
-export const D1_TRACK = { min: 35, max: 60 }; // nm, visible slider range
-export const D1_WINDOW = { min: 44, max: 49 }; // nm, chamber calibration window
+// High-layer thickness d1: the slider grid is shared, but each panel defines
+// its own visible track (D1_TRACK) and chamber calibration window (D1_WINDOW)
+// in its logic.js next to the PANEL config — the windows differ per cone peak.
 export const D1_STEP = 0.05; // nm, slider grid (also the randomizer's d1 grid)
 
 export const THETA_MIN = 0; // degrees

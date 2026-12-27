@@ -1,8 +1,8 @@
 // Blue panel win/status helpers: pure wrappers over logic.js plus formatting.
 // No physics in this file — numbers arrive from logic.js, which imports the
 // team-owned physics module.
-import { PANEL, computePanel, decoyHint, isSolved, validateState } from "./logic.js";
-import { D1_WINDOW, PEAK_TOLERANCE, REFLECT_TARGET } from "../shared.js";
+import { D1_WINDOW, PANEL, computePanel, decoyHint, isSolved, validateState } from "./logic.js";
+import { PEAK_TOLERANCE, REFLECT_TARGET } from "../shared.js";
 
 export const BADGE_TEXT = "HELIOS BLINDED";
 
