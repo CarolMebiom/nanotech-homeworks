@@ -19,6 +19,7 @@ export const SUBSTRATE_N = 1.52; // glass substrate index, passed to stackReflec
 // rejects anything outside it (values outside are unreachable).
 export const D1_TRACK = { min: 35, max: 60 }; // nm, visible slider range
 export const D1_WINDOW = { min: 44, max: 49 }; // nm, chamber calibration window
+export const D1_STEP = 0.05; // nm, slider grid (also the randomizer's d1 grid)
 
 export const THETA_MIN = 0; // degrees
 export const THETA_MAX = 25; // HELIOS's gaze never tilts past 25°

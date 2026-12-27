@@ -317,6 +317,27 @@
   line-height: 1.5;
 }
 
+/* Static note for the pinned low layer — no control exists for it anywhere */
+.panel-pinned-note {
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 0.06em;
+}
+
+.panel-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Discreet session-seed line under the panels (?seed= debugging) */
+.level-seed {
+  flex-basis: 100%;
+  text-align: right;
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 0.08em;
+}
+
 .under-construction {
   padding: 60px 24px;
   text-align: center;
