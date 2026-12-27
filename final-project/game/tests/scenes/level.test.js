@@ -16,9 +16,8 @@ function setupDom() {
     <div class="screen" id="screen-level"></div>
     <span id="level-header"></span>
     <div id="level-play" style="display: none">
-      <canvas id="game-canvas"></canvas>
-      <div id="hud-objective"></div><div id="hud-readout"></div><div id="hud-t0"></div>
-      <input id="slider-d" /><button id="btn-complete"></button>
+      <div id="level-panels"></div>
+      <button id="btn-complete"></button>
     </div>
     <div id="level-empty" style="display: none"></div>
   `;
@@ -50,8 +49,8 @@ describe("openLevel", () => {
     expect(document.getElementById("level-empty").style.display).toBe("none");
     expect(start).toHaveBeenCalledTimes(1);
     const ctx = start.mock.calls[0][0];
-    expect(ctx.canvas.id).toBe("game-canvas");
-    expect(ctx.hud.complete.id).toBe("btn-complete");
+    expect(ctx.container.id).toBe("level-panels");
+    expect(ctx.complete.id).toBe("btn-complete");
     stopActiveLevel();
     expect(stop).toHaveBeenCalledTimes(1);
   });
@@ -83,9 +82,8 @@ describe("finishMission (COMPLETE MISSION flow)", () => {
       <div class="screen" id="screen-hub"></div>
       <span id="level-header"></span>
       <div id="level-play" style="display: none">
-        <canvas id="game-canvas"></canvas>
-        <div id="hud-objective"></div><div id="hud-readout"></div><div id="hud-t0"></div>
-        <input id="slider-d" /><button id="btn-complete"></button>
+        <div id="level-panels"></div>
+        <button id="btn-complete"></button>
       </div>
       <div id="level-empty" style="display: none"></div>
       <button id="btn-launch"></button><button id="btn-abort"></button><button id="btn-empty-back"></button>

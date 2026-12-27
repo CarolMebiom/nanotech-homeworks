@@ -34,23 +34,15 @@ export function openLevel(missionIndex) {
     "MISSION 0" + (missionIndex + 1) + " // " + MISSIONS[missionIndex].codename;
   document.getElementById("level-play").style.display = mode === "play" ? "block" : "none";
   document.getElementById("level-empty").style.display = mode === "empty" ? "block" : "none";
+  document.getElementById("btn-complete").disabled = true;
   showScene("level");
   if (mode === "play") {
     activeLevel = getLevel(missionIndex);
+    // The level module builds its own DOM inside the container; the engine
+    // only provides the mount point and the COMPLETE MISSION button.
     activeLevel.start({
-      canvas: document.getElementById("game-canvas"),
-      hud: {
-        objective: document.getElementById("hud-objective"),
-        readout: document.getElementById("hud-readout"),
-        t0: document.getElementById("hud-t0"),
-        slider: document.getElementById("slider-d1"),
-        material: document.getElementById("sel-material"),
-        d1: document.getElementById("slider-d1"),
-        d2: document.getElementById("slider-d2"),
-        theta: document.getElementById("slider-theta"),
-        n: document.getElementById("slider-n"),
-        complete: document.getElementById("btn-complete"),
-      },
+      container: document.getElementById("level-panels"),
+      complete: document.getElementById("btn-complete"),
     });
   } else {
     stopActiveLevel();

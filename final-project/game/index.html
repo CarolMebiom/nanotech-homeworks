@@ -109,30 +109,13 @@
             ><span id="level-status">LIVE</span>
           </div>
           <div class="window-body">
-            <!-- mode A: playable level (filled by a level module) -->
+            <!-- mode A: playable level (panels mounted by the level module) -->
             <div id="level-play">
-              <canvas id="game-canvas" width="900" height="470"></canvas>
-              <div class="hud">
-                <div class="hud-row">
-                  <label for="sel-material">LAYER 1</label>
-                  <select id="sel-material"></select>
-                  <label for="slider-d1">d1 nm</label>
-                  <input type="range" id="slider-d1" min="20" max="150" value="100" step="1" />
-                  <label for="slider-d2">d2 nm (Al2O3)</label>
-                  <input type="range" id="slider-d2" min="20" max="150" value="50" step="1" />
-                  <label for="slider-theta">θ°</label>
-                  <input type="range" id="slider-theta" min="0" max="60" value="0" step="1" />
-                  <label for="slider-n">N</label>
-                  <input type="range" id="slider-n" min="1" max="20" value="10" step="1" />
-                  <div class="box" id="hud-readout">λB = –</div>
-                  <div class="box" id="hud-t0">R = –</div>
-                </div>
-                <div class="box" id="hud-objective">OBJECTIVE: transmission at λ₀ &lt; 20%</div>
-                <div class="hud-row">
-                  <div class="spacer"></div>
-                  <button class="btn small" id="btn-abort">ABORT</button>
-                  <button class="btn primary" id="btn-complete" disabled>COMPLETE MISSION</button>
-                </div>
+              <!-- Independent Bragg-mirror panels mount here (js/levels/level01/) -->
+              <div id="level-panels"></div>
+              <div class="row">
+                <button class="btn small" id="btn-abort">ABORT</button>
+                <button class="btn primary" id="btn-complete" disabled>COMPLETE MISSION</button>
               </div>
             </div>
             <!-- mode B: placeholder for missions without a level yet -->
