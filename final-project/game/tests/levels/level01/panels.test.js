@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { mountPanel } from "../../../js/levels/level01/blue/index.js";
 import { mountPanel as mountGreen } from "../../../js/levels/level01/green/index.js";
+import { mountPanel as mountRed } from "../../../js/levels/level01/red/index.js";
 
 // Acceptance 7: changing θ or any control in one panel never mutates any
 // other panel's state. Two mounts of the panel module stand in for two
@@ -164,6 +165,78 @@ describe("blue ↔ green cross-panel independence (acceptance 7)", () => {
     expect(greenRoot.querySelector(".panel-label").textContent).toBe("GREEN // M CONES");
     expect(blueRoot.querySelector(".ro-cal").textContent).toBe("CAL 44–49 nm");
     expect(greenRoot.querySelector(".ro-cal").textContent).toBe("CAL 73–80 nm");
+  });
+});
+
+describe("three-panel independence (acceptance 8)", () => {
+  function mountThree(seedBlue = 101, seedGreen = 202, seedRed = 303) {
+    document.body.innerHTML =
+      '<div id="panel-blue"></div><div id="panel-green"></div><div id="panel-red"></div>';
+    stubCanvas();
+    const blue = mountPanel(document.getElementById("panel-blue"), { seed: seedBlue });
+    const green = mountGreen(document.getElementById("panel-green"), { seed: seedGreen });
+    const red = mountRed(document.getElementById("panel-red"), { seed: seedRed });
+    return { blue, green, red };
+  }
+
+  it("twisting every red control leaves the blue and green panels completely untouched", () => {
+    const { blue, green, red } = mountThree();
+    const beforeBlue = snapshot("panel-blue", blue);
+    const beforeGreen = snapshot("panel-green", green);
+    const beforeRedState = red.getState();
+    setControl("panel-red", ".ctl-theta", "25");
+    setControl("panel-red", ".ctl-d1", "98");
+    setControl("panel-red", ".ctl-n", "16");
+    setControl("panel-red", ".ctl-material", "TiO2");
+    expect(red.getState()).not.toEqual(beforeRedState); // red really changed
+    expect(snapshot("panel-blue", blue)).toEqual(beforeBlue); // blue did not
+    expect(snapshot("panel-green", green)).toEqual(beforeGreen); // green did not
+  });
+
+  it("twisting blue and green controls leaves the red panel completely untouched", () => {
+    const { blue, green, red } = mountThree();
+    const beforeRed = snapshot("panel-red", red);
+    const beforeBlueState = blue.getState();
+    const beforeGreenState = green.getState();
+    setControl("panel-blue", ".ctl-theta", "25");
+    setControl("panel-blue", ".ctl-d1", "49");
+    setControl("panel-green", ".ctl-material", "TiO2");
+    setControl("panel-green", ".ctl-n", "16");
+    expect(blue.getState()).not.toEqual(beforeBlueState); // blue really changed
+    expect(green.getState()).not.toEqual(beforeGreenState); // green really changed
+    expect(snapshot("panel-red", red)).toEqual(beforeRed); // red did not
+  });
+
+  it("solving the red panel never affects the blue or green panels' badges or states", () => {
+    const { blue, green, red } = mountThree();
+    const beforeBlue = snapshot("panel-blue", blue);
+    const beforeGreen = snapshot("panel-green", green);
+    setControl("panel-red", ".ctl-material", "Si3N4");
+    setControl("panel-red", ".ctl-d1", "94.8");
+    setControl("panel-red", ".ctl-n", "9");
+    setControl("panel-red", ".ctl-theta", "0");
+    expect(red.isSolved()).toBe(true);
+    expect(blue.isSolved()).toBe(false);
+    expect(green.isSolved()).toBe(false);
+    expect(document.getElementById("panel-red").querySelector(".panel-badge").hidden).toBe(false);
+    expect(snapshot("panel-blue", blue)).toEqual(beforeBlue);
+    expect(snapshot("panel-green", green)).toEqual(beforeGreen);
+  });
+
+  it("each of the three panels keeps its own accent, label, and calibration window", () => {
+    mountThree();
+    const blueRoot = document.getElementById("panel-blue");
+    const greenRoot = document.getElementById("panel-green");
+    const redRoot = document.getElementById("panel-red");
+    expect(blueRoot.style.getPropertyValue("--accent")).toBe("#5b8fff");
+    expect(greenRoot.style.getPropertyValue("--accent")).toBe("#4fd58a");
+    expect(redRoot.style.getPropertyValue("--accent")).toBe("#ffd53d");
+    expect(blueRoot.querySelector(".panel-label").textContent).toBe("BLUE // S CONES");
+    expect(greenRoot.querySelector(".panel-label").textContent).toBe("GREEN // M CONES");
+    expect(redRoot.querySelector(".panel-label").textContent).toBe("RED // L CONES");
+    expect(blueRoot.querySelector(".ro-cal").textContent).toBe("CAL 44–49 nm");
+    expect(greenRoot.querySelector(".ro-cal").textContent).toBe("CAL 73–80 nm");
+    expect(redRoot.querySelector(".ro-cal").textContent).toBe("CAL 88–98 nm");
   });
 });
 
