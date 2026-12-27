@@ -78,14 +78,14 @@ describe("resolveSessionSeed", () => {
 });
 
 describe("page container", () => {
-  it("mounts the blue and green panels; COMPLETE unlocks only when both are solved", () => {
+  it("mounts the blue, green, and red panels; COMPLETE unlocks only when all three are solved", () => {
     const ctx = setup(20260727);
     level01.start(ctx);
     const panels = ctx.container.querySelectorAll(".bragg-panel");
-    expect(panels.length).toBe(2);
+    expect(panels.length).toBe(3);
     expect(ctx.complete.disabled).toBe(true);
 
-    const [blueRoot, greenRoot] = panels;
+    const [blueRoot, greenRoot, redRoot] = panels;
     // solve the blue panel (TiO2, 420 nm window) — COMPLETE stays disabled
     setControl(blueRoot, ".ctl-material", "TiO2");
     setControl(blueRoot, ".ctl-d1", "46.55");
@@ -93,11 +93,18 @@ describe("page container", () => {
     setControl(blueRoot, ".ctl-theta", "0");
     expect(ctx.complete.disabled).toBe(true);
 
-    // solve the green panel (ZnS, 530 nm window) — COMPLETE unlocks
+    // solve the green panel (ZnS, 530 nm window) — still disabled
     setControl(greenRoot, ".ctl-material", "ZnS");
     setControl(greenRoot, ".ctl-d1", "74.45");
     setControl(greenRoot, ".ctl-n", "4");
     setControl(greenRoot, ".ctl-theta", "0");
+    expect(ctx.complete.disabled).toBe(true);
+
+    // solve the red panel (Si3N4, 560 nm window) — COMPLETE unlocks
+    setControl(redRoot, ".ctl-material", "Si3N4");
+    setControl(redRoot, ".ctl-d1", "94.8");
+    setControl(redRoot, ".ctl-n", "9");
+    setControl(redRoot, ".ctl-theta", "0");
     expect(ctx.complete.disabled).toBe(false);
 
     // live, not latched: moving off the win disables COMPLETE again
@@ -106,6 +113,52 @@ describe("page container", () => {
 
     level01.stop();
     expect(ctx.container.innerHTML).toBe("");
+  });
+
+  it("acceptance 10: all three solved at once — 6 + 8 + 18 = 32 layers, no shared budget", () => {
+    const ctx = setup(20260727);
+    level01.start(ctx);
+    const [blueRoot, greenRoot, redRoot] = ctx.container.querySelectorAll(".bragg-panel");
+
+    // team winning configs: TiO2 N=3 (blue), ZnS N=4 (green), Si3N4 N=9 (red)
+    setControl(blueRoot, ".ctl-material", "TiO2");
+    setControl(blueRoot, ".ctl-d1", "46.55");
+    setControl(blueRoot, ".ctl-n", "3");
+    setControl(blueRoot, ".ctl-theta", "0");
+    setControl(greenRoot, ".ctl-material", "ZnS");
+    setControl(greenRoot, ".ctl-d1", "74.45");
+    setControl(greenRoot, ".ctl-n", "4");
+    setControl(greenRoot, ".ctl-theta", "0");
+    setControl(redRoot, ".ctl-material", "Si3N4");
+    setControl(redRoot, ".ctl-d1", "94.8");
+    setControl(redRoot, ".ctl-n", "9");
+    setControl(redRoot, ".ctl-theta", "0");
+
+    // completed state: every badge shown, COMPLETE enabled
+    expect(ctx.complete.disabled).toBe(false);
+    for (const root of [blueRoot, greenRoot, redRoot]) {
+      expect(root.querySelector(".panel-badge").hidden).toBe(false);
+    }
+
+    // layers per panel: 6 + 8 + 18 = 32
+    const layers = [blueRoot, greenRoot, redRoot].map((root) => {
+      const text = root.querySelector(".ro-n").textContent;
+      return Number(/\/\/ (\d+) layers/.exec(text)[1]);
+    });
+    expect(layers).toEqual([6, 8, 18]);
+    expect(layers.reduce((a, b) => a + b, 0)).toBe(32);
+
+    // no cross-panel budget sharing: each panel keeps its OWN 2N ≤ 32 cap.
+    // Cranking every panel to N=16 (32 layers each, 96 total) stays valid and
+    // solved — λB is N-independent and R only grows with N.
+    for (const root of [blueRoot, greenRoot, redRoot]) {
+      setControl(root, ".ctl-n", "16");
+      expect(root.querySelector(".ro-n").textContent).toBe("N=16 // 32 layers");
+      expect(root.querySelector(".panel-badge").hidden).toBe(false);
+    }
+    expect(ctx.complete.disabled).toBe(false);
+
+    level01.stop();
   });
 
   it("shows the session seed discreetly under the panels", () => {

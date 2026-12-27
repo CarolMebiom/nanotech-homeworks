@@ -14,11 +14,12 @@
 // reproduces the whole page while panels keep independent streams.
 import { mountPanel as mountBlue } from "./blue/index.js";
 import { mountPanel as mountGreen } from "./green/index.js";
+import { mountPanel as mountRed } from "./red/index.js";
 import { deriveSessionSeed, drawPanelSeed, mulberry32, readSeedParam } from "./rng.js";
 
-// Panel registry for this page. The red panel joins this list in a follow-up
-// PR by mirroring js/levels/level01/blue/ (and green/).
-const PANEL_MOUNTS = [mountBlue, mountGreen];
+// Panel registry for this page: one independent panel per cone peak
+// (420 nm S, 530 nm M, 560 nm L), each mirroring js/levels/level01/blue/.
+const PANEL_MOUNTS = [mountBlue, mountGreen, mountRed];
 
 // Pure: COMPLETE MISSION unlocks when every mounted panel is solved.
 export function allPanelsSolved(flags) {
