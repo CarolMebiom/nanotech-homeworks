@@ -78,21 +78,30 @@ describe("resolveSessionSeed", () => {
 });
 
 describe("page container", () => {
-  it("mounts the blue panel and keeps COMPLETE disabled until it is solved", () => {
+  it("mounts the blue and green panels; COMPLETE unlocks only when both are solved", () => {
     const ctx = setup(20260727);
     level01.start(ctx);
-    expect(ctx.container.querySelectorAll(".bragg-panel").length).toBe(1);
+    const panels = ctx.container.querySelectorAll(".bragg-panel");
+    expect(panels.length).toBe(2);
     expect(ctx.complete.disabled).toBe(true);
 
-    const root = ctx.container.querySelector(".bragg-panel");
-    setControl(root, ".ctl-material", "TiO2");
-    setControl(root, ".ctl-d1", "46.55");
-    setControl(root, ".ctl-n", "3");
-    setControl(root, ".ctl-theta", "0");
+    const [blueRoot, greenRoot] = panels;
+    // solve the blue panel (TiO2, 420 nm window) — COMPLETE stays disabled
+    setControl(blueRoot, ".ctl-material", "TiO2");
+    setControl(blueRoot, ".ctl-d1", "46.55");
+    setControl(blueRoot, ".ctl-n", "3");
+    setControl(blueRoot, ".ctl-theta", "0");
+    expect(ctx.complete.disabled).toBe(true);
+
+    // solve the green panel (ZnS, 530 nm window) — COMPLETE unlocks
+    setControl(greenRoot, ".ctl-material", "ZnS");
+    setControl(greenRoot, ".ctl-d1", "74.45");
+    setControl(greenRoot, ".ctl-n", "4");
+    setControl(greenRoot, ".ctl-theta", "0");
     expect(ctx.complete.disabled).toBe(false);
 
     // live, not latched: moving off the win disables COMPLETE again
-    setControl(root, ".ctl-theta", "20");
+    setControl(blueRoot, ".ctl-theta", "20");
     expect(ctx.complete.disabled).toBe(true);
 
     level01.stop();

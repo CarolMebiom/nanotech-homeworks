@@ -6,7 +6,6 @@ import { braggWavelength, refractiveIndex, stackReflectance } from "../../../phy
 import { rollInitialState } from "../rng.js";
 import {
   D1_STEP,
-  D1_WINDOW,
   MAX_PHYSICAL_LAYERS,
   N_MAX,
   N_MIN,
@@ -28,6 +27,12 @@ export const PANEL = {
   accent: "#5b8fff",
   spectrumDomain: [280, 480], // nm shown on the transmission spectrum
 };
+
+// Panel-specific d1 calibration: the slider track shows the wider chamber
+// range, but the thumb is hard-clamped to the calibration window and state
+// validation rejects anything outside it (values outside are unreachable).
+export const D1_TRACK = { min: 35, max: 60 }; // nm, visible slider range
+export const D1_WINDOW = { min: 44, max: 49 }; // nm, chamber calibration window
 
 // Deterministic default state: the randomizer's fallback and a convenience
 // for tests. An intruder material (Si3N4) at the window edge, always unsolved.

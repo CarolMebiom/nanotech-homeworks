@@ -3,7 +3,7 @@
 // numbers arrive via win.js. Classes (not IDs) scope everything to the panel
 // root, so several panels can live side by side without collisions.
 import { refractiveIndex } from "../../../physics/bragg.js";
-import { PANEL, clampD1 } from "./logic.js";
+import { D1_TRACK, D1_WINDOW, PANEL, clampD1 } from "./logic.js";
 import {
   BADGE_TEXT,
   formatCalibration,
@@ -17,8 +17,6 @@ import {
 } from "./win.js";
 import {
   D1_STEP,
-  D1_TRACK,
-  D1_WINDOW,
   N_MAX,
   N_MIN,
   PINNED_LOW_D2,

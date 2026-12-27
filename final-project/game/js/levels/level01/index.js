@@ -13,11 +13,12 @@
 // its own PRNG seed drawn from a master stream, so a fixed session seed
 // reproduces the whole page while panels keep independent streams.
 import { mountPanel as mountBlue } from "./blue/index.js";
+import { mountPanel as mountGreen } from "./green/index.js";
 import { deriveSessionSeed, drawPanelSeed, mulberry32, readSeedParam } from "./rng.js";
 
-// Panel registry for this page. The green and red panels join this list in
-// follow-up PRs by mirroring js/levels/level01/blue/.
-const PANEL_MOUNTS = [mountBlue];
+// Panel registry for this page. The red panel joins this list in a follow-up
+// PR by mirroring js/levels/level01/blue/ (and green/).
+const PANEL_MOUNTS = [mountBlue, mountGreen];
 
 // Pure: COMPLETE MISSION unlocks when every mounted panel is solved.
 export function allPanelsSolved(flags) {

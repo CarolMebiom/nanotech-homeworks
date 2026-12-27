@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  D1_TRACK,
-  D1_WINDOW,
+  D1_STEP,
   MAX_PHYSICAL_LAYERS,
   N_MAX,
   N_MIN,
@@ -24,11 +23,8 @@ describe("shared panel constants", () => {
     expect(PINNED_LOW_D2).toBe(50);
   });
 
-  it("keeps the calibration window inside the visible slider track", () => {
-    expect(D1_WINDOW.min).toBe(44);
-    expect(D1_WINDOW.max).toBe(49);
-    expect(D1_TRACK.min).toBeLessThan(D1_WINDOW.min);
-    expect(D1_TRACK.max).toBeGreaterThan(D1_WINDOW.max);
+  it("shares the d1 slider grid; each panel owns its track and window (see its logic tests)", () => {
+    expect(D1_STEP).toBe(0.05);
   });
 
   it("fixes θ to 0–25° and N to 1–16 with 2N ≤ 32 physical layers", () => {
