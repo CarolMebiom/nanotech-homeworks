@@ -35,6 +35,13 @@ describe("panelStatus", () => {
     expect(s.hint).toContain("contrast inverted");
   });
 
+  it("reports an over-minimum on-target state as unsolved with the contextual hint", () => {
+    const s = panelStatus({ material: "Si3N4", d1: 94.8, thetaDeg: 0, N: 10 });
+    expect(s.valid).toBe(true);
+    expect(s.solved).toBe(false);
+    expect(s.hint).toContain("remove periods");
+  });
+
   it("stays graceful for invalid states: valid false, solved false, no win", () => {
     const s = panelStatus({ material: "Si3N4", d1: 120, thetaDeg: 0, N: 9 });
     expect(s.valid).toBe(false);

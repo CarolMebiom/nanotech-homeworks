@@ -1,14 +1,24 @@
 // Red panel win/status helpers: pure wrappers over logic.js plus formatting.
 // No physics in this file — numbers arrive from logic.js, which imports the
 // team-owned physics module.
-import { D1_WINDOW, PANEL, computePanel, decoyHint, isSolved, validateState } from "./logic.js";
+import {
+  D1_WINDOW,
+  PANEL,
+  computePanel,
+  decoyHint,
+  isSolved,
+  optimizationHint,
+  validateState,
+} from "./logic.js";
 import { PEAK_TOLERANCE, REFLECT_TARGET } from "../shared.js";
 
 export const BADGE_TEXT = "HELIOS BLINDED";
 
 // Full live status of the panel for the HUD and the renderer. Invalid states
 // (e.g. rejected direct injection) report valid: false and solved: false
-// without leaking NaN into the win flag.
+// without leaking NaN into the win flag. The hint combines the decoy hint
+// (material problem) with the optimization hint (over-minimum stack),
+// decoy first.
 export function panelStatus(state) {
   const valid = validateState(state);
   const { lambdaB, reflectance } = valid ? computePanel(state) : { lambdaB: NaN, reflectance: NaN };
@@ -18,7 +28,7 @@ export function panelStatus(state) {
     lambdaB,
     reflectance,
     layers: 2 * state.N,
-    hint: decoyHint(state),
+    hint: decoyHint(state) ?? optimizationHint(state),
   };
 }
 

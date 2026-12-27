@@ -115,7 +115,7 @@ describe("page container", () => {
     expect(ctx.container.innerHTML).toBe("");
   });
 
-  it("acceptance 10: all three solved at once — 6 + 8 + 18 = 32 layers, no shared budget", () => {
+  it("acceptance 10: all three solved at once — 6 + 8 + 18 = 32 layers; extra periods re-lock", () => {
     const ctx = setup(20260727);
     level01.start(ctx);
     const [blueRoot, greenRoot, redRoot] = ctx.container.querySelectorAll(".bragg-panel");
@@ -148,14 +148,22 @@ describe("page container", () => {
     expect(layers).toEqual([6, 8, 18]);
     expect(layers.reduce((a, b) => a + b, 0)).toBe(32);
 
-    // no cross-panel budget sharing: each panel keeps its OWN 2N ≤ 32 cap.
-    // Cranking every panel to N=16 (32 layers each, 96 total) stays valid and
-    // solved — λB is N-independent and R only grows with N.
+    // optimization rule: extra periods don't win. Cranking every panel past
+    // its minimum (N=16, still inside its OWN 32-layer cap — no shared
+    // budget) keeps the states valid but unsolved: badges drop, the
+    // contextual hint shows, and COMPLETE re-locks.
     for (const root of [blueRoot, greenRoot, redRoot]) {
       setControl(root, ".ctl-n", "16");
-      expect(root.querySelector(".ro-n").textContent).toBe("N=16 // 32 layers");
-      expect(root.querySelector(".panel-badge").hidden).toBe(false);
+      expect(root.querySelector(".ro-n").textContent).toBe("N=16 // 32 layers"); // cap respected
+      expect(root.querySelector(".panel-badge").hidden).toBe(true); // over the minimum stack
+      expect(root.querySelector(".panel-hint").hidden).toBe(false); // contextual hint shown
     }
+    expect(ctx.complete.disabled).toBe(true);
+
+    // back at the minimum stacks: badges return and COMPLETE unlocks again
+    setControl(blueRoot, ".ctl-n", "3");
+    setControl(greenRoot, ".ctl-n", "4");
+    setControl(redRoot, ".ctl-n", "9");
     expect(ctx.complete.disabled).toBe(false);
 
     level01.stop();

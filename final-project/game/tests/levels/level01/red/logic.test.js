@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   D1_TRACK,
   D1_WINDOW,
+  MIN_WIN_PAIRS,
   PANEL,
   applyParams,
   clampD1,
@@ -12,6 +13,7 @@ import {
   isPeakMatched,
   isReflectanceMet,
   isSolved,
+  optimizationHint,
   randomInitialState,
   validateState,
 } from "../../../../js/levels/level01/red/logic.js";
@@ -111,8 +113,8 @@ describe("acceptance 5 + 6: angle blue-shifts λB; re-tuning d1 recovers the win
     expect(isSolved(s)).toBe(false);
   });
 
-  it("Si3N4, d1=97, θ=20°, N=10 → λB ≈ 559.9 nm, in tolerance, solved (re-tuning works)", () => {
-    const s = winning({ d1: 97, thetaDeg: 20, N: 10 });
+  it("Si3N4, d1=97, θ=20°, N=9 → λB ≈ 559.9 nm, in tolerance, solved (re-tuning works at the minimum stack)", () => {
+    const s = winning({ d1: 97, thetaDeg: 20, N: 9 });
     const { lambdaB, reflectance } = computePanel(s);
     expect(lambdaB).toBeCloseTo(559.9, 1);
     expect(Math.abs(lambdaB - 560)).toBeLessThanOrEqual(2.8);
@@ -187,6 +189,26 @@ describe("decoys stay graceful (never a crash, never NaN, never a win)", () => {
     expect(decoyHint(winning({ material: "TiO2" }))).toBeNull();
     expect(decoyHint(winning({ material: "ZnS" }))).toBeNull();
     expect(decoyHint(winning({ material: "Si3N4" }))).toBeNull();
+  });
+});
+
+describe("optimization rule: pairs above the minimum never win", () => {
+  it("on-target states with N above the minimum are not solved and show the contextual hint", () => {
+    for (let N = MIN_WIN_PAIRS + 1; N <= 16; N++) {
+      const s = winning({ N });
+      const { lambdaB, reflectance } = computePanel(s);
+      expect(isPeakMatched(lambdaB)).toBe(true); // λB still on target
+      expect(isReflectanceMet(reflectance)).toBe(true); // R still met (grows with N)
+      expect(isSolved(s)).toBe(false); // but extra periods don't win
+      expect(optimizationHint(s)).toContain("remove periods");
+    }
+  });
+
+  it("no optimization hint at or below the minimum, or for decoys/intruders", () => {
+    expect(optimizationHint(winning())).toBeNull(); // N = minimum: solved, no hint
+    expect(optimizationHint(winning({ N: MIN_WIN_PAIRS - 1 }))).toBeNull(); // R fails below
+    expect(optimizationHint(winning({ material: "MgF2", N: 16 }))).toBeNull(); // decoy: R fails
+    expect(optimizationHint(winning({ material: "ZnS", N: 16 }))).toBeNull(); // intruder: λB never matches
   });
 });
 

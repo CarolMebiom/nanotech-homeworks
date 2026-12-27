@@ -34,6 +34,13 @@ export const PANEL = {
 export const D1_TRACK = { min: 60, max: 95 }; // nm, visible slider range
 export const D1_WINDOW = { min: 73, max: 80 }; // nm, chamber calibration window
 
+// Optimization rule (team design): a panel is won only with the MINIMUM
+// stack that meets every target — extra periods don't count, so layer
+// optimization is part of the challenge. Below MIN_WIN_PAIRS the
+// reflectance target already fails, so the win rule N <= MIN_WIN_PAIRS
+// effectively pins N to exactly the minimum.
+export const MIN_WIN_PAIRS = 4; // pairs; fewest that can win this panel (8 layers)
+
 // Deterministic default state: the randomizer's fallback and a convenience
 // for tests. An intruder material (TiO2) at the window edge, always unsolved.
 export function createState() {
@@ -92,9 +99,10 @@ export function computePanel(state) {
   };
 }
 
-// Win condition — all three must hold simultaneously:
+// Win condition — all four must hold simultaneously:
 // 1. d1 inside the calibration window, 2. λB(θ) within ±0.5% of the cone
-// peak, 3. R >= 85%.
+// peak, 3. R >= 85%, 4. N at most the minimum winning stack (optimization
+// rule: extra periods don't count).
 export function isD1InWindow(d1) {
   return d1 >= D1_WINDOW.min && d1 <= D1_WINDOW.max;
 }
@@ -112,7 +120,12 @@ export function isReflectanceMet(reflectance) {
 export function isSolved(state) {
   if (!validateState(state)) return false;
   const { lambdaB, reflectance } = computePanel(state);
-  return isD1InWindow(state.d1) && isPeakMatched(lambdaB) && isReflectanceMet(reflectance);
+  return (
+    isD1InWindow(state.d1) &&
+    isPeakMatched(lambdaB) &&
+    isReflectanceMet(reflectance) &&
+    state.N <= MIN_WIN_PAIRS // optimization rule: extra periods don't win
+  );
 }
 
 // Randomized starting controls (shared level rule, implemented in
@@ -148,4 +161,15 @@ export function decoyHint(state) {
   if (ratio > 1) return "contrast inverted (nL/nH > 1): R falls as N grows — R cannot reach 85%";
   if (ratio === 1) return "no index contrast (nL/nH = 1): R cannot reach 85%";
   return null;
+}
+
+// Pure: contextual hint for the optimization rule. Shown only when every
+// target is met (d1 inside the window, λB matched, R >= 85%) but N exceeds
+// the minimum winning stack — the player is told to remove periods without
+// being handed the exact number. Never reveals which material can win.
+export function optimizationHint(state) {
+  if (!validateState(state) || state.N <= MIN_WIN_PAIRS) return null;
+  const { lambdaB, reflectance } = computePanel(state);
+  if (!isPeakMatched(lambdaB) || !isReflectanceMet(reflectance)) return null;
+  return "on target, but over the minimum stack — remove periods to win";
 }

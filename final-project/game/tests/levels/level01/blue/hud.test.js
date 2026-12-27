@@ -116,6 +116,21 @@ describe("updateHud", () => {
     expect(refs.hint.hidden).toBe(true);
   });
 
+  it("shows the contextual hint when on target but over the minimum stack, and clears it at the minimum", () => {
+    const { refs } = setup();
+    const over = updateHud(refs, { material: "TiO2", d1: 46.55, thetaDeg: 0, N: 5 });
+    expect(over.solved).toBe(false);
+    expect(refs.badge.hidden).toBe(true);
+    expect(refs.hint.hidden).toBe(false);
+    expect(refs.hint.textContent).toContain("remove periods");
+    expect(refs.lambda.textContent).toBe("λB(θ) = 420.0 nm"); // still on target
+    // back at the minimum stack: badge returns, hint clears
+    const at = updateHud(refs, { material: "TiO2", d1: 46.55, thetaDeg: 0, N: 3 });
+    expect(at.solved).toBe(true);
+    expect(refs.badge.hidden).toBe(false);
+    expect(refs.hint.hidden).toBe(true);
+  });
+
   it("shows the decoy hint gracefully (negative R clamped, no NaN, no badge)", () => {
     const { refs } = setup();
     const status = updateHud(refs, { material: "MgF2", d1: 46, thetaDeg: 0, N: 16 });
