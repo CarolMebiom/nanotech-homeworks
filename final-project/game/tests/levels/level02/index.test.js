@@ -19,8 +19,12 @@ function setupDom() {
   };
 }
 
-function hudText(container) {
-  return container.querySelector(".l2-hud").textContent;
+function panelText(container) {
+  return container.querySelector(".l2-panel").textContent;
+}
+
+function chips(container) {
+  return container.querySelectorAll(".l2-tool");
 }
 
 beforeEach(() => {
@@ -42,17 +46,19 @@ afterEach(() => {
 });
 
 describe("level02 mount", () => {
-  it("mounts the canvas and telemetry with the stage 1 state", () => {
+  it("mounts the side panel and canvas with the stage 1 state", () => {
     const ctx = setupDom();
     level02.start(ctx);
+    expect(ctx.container.querySelector(".l2-panel")).toBeTruthy();
     const canvas = ctx.container.querySelector("canvas");
     expect(canvas).toBeTruthy();
     expect(canvas.width).toBe(510);
     expect(canvas.height).toBe(600);
-    expect(hudText(ctx.container)).toContain("// PHASE 01: SELF-ASSEMBLY");
-    expect(hudText(ctx.container)).toContain("Goal: AB 0/2  CD 0/2");
-    expect(hudText(ctx.container)).toContain("Shots: 30");
-    expect(hudText(ctx.container)).toContain("Ammo: A");
+    expect(panelText(ctx.container)).toContain("// PHASE 01: SELF-ASSEMBLY");
+    expect(panelText(ctx.container)).toContain("Goal: AB 0/2  CD 0/2");
+    expect(panelText(ctx.container)).toContain("Injections: 30");
+    expect(panelText(ctx.container)).toContain("Yield: 0");
+    expect(chips(ctx.container).length).toBe(4); // types A/B/C/D
     expect(ctx.complete.disabled).toBe(true);
   });
 
@@ -68,32 +74,40 @@ describe("level02 input", () => {
     const ctx = setupDom();
     level02.start(ctx);
     ctx.container.querySelector("canvas").dispatchEvent(new MouseEvent("mousedown"));
-    expect(hudText(ctx.container)).toContain("Shots: 29");
+    expect(panelText(ctx.container)).toContain("Injections: 29");
   });
 
   it("injects a shot on SPACE", () => {
     const ctx = setupDom();
     level02.start(ctx);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: " " }));
-    expect(hudText(ctx.container)).toContain("Shots: 29");
+    expect(panelText(ctx.container)).toContain("Injections: 29");
   });
 
   it("selects ammo with number keys and ignores out-of-range digits", () => {
     const ctx = setupDom();
     level02.start(ctx);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "2" }));
-    expect(hudText(ctx.container)).toContain("Ammo: B");
+    expect(chips(ctx.container)[1].classList.contains("active")).toBe(true);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "9" }));
-    expect(hudText(ctx.container)).toContain("Ammo: B");
+    expect(chips(ctx.container)[1].classList.contains("active")).toBe(true);
+  });
+
+  it("selects ammo by clicking a toolkit chip", () => {
+    const ctx = setupDom();
+    level02.start(ctx);
+    chips(ctx.container)[2].click();
+    expect(chips(ctx.container)[2].classList.contains("active")).toBe(true);
+    expect(chips(ctx.container)[0].classList.contains("active")).toBe(false);
   });
 
   it("resets the stage on R", () => {
     const ctx = setupDom();
     level02.start(ctx);
     ctx.container.querySelector("canvas").dispatchEvent(new MouseEvent("mousedown"));
-    expect(hudText(ctx.container)).toContain("Shots: 29");
+    expect(panelText(ctx.container)).toContain("Injections: 29");
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "r" }));
-    expect(hudText(ctx.container)).toContain("Shots: 30");
+    expect(panelText(ctx.container)).toContain("Injections: 30");
   });
 });
 
