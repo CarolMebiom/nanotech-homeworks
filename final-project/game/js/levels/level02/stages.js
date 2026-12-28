@@ -5,12 +5,9 @@
 // the prototype; the final palette is an art-direction decision (tokens.css).
 //
 // Physics boundary (hard rule): this file holds NO formulas and NO numeric
-// physics coefficients. `countermeasure` is a KEY interpreted by
-// js/physics/level02.js (team-owned, TODO-PHYSICS stubs arrive with the arena
-// PR); the merge table is game-design data, not a physics model.
-
-// Countermeasure keys the physics module knows how to interpret.
-export const COUNTERMEASURE_KEYS = ["none", "hall-drift"];
+// physics coefficients. Which stages drift and how strongly lives in the
+// team-owned js/physics/level02.js, keyed by the stage `id` below; the merge
+// table is game-design data, not a physics model.
 
 export const STAGES = [
   {
@@ -22,7 +19,6 @@ export const STAGES = [
     equation: "ΔG = ΔH - TΔS < 0",
     countermeasureText:
       '"Waiting to see what you build..." — No active drift yet. HELIOS is monitoring your injections.',
-    countermeasure: "none",
     types: ["A", "B", "C", "D"],
     labels: { A: "A", B: "B", C: "C", D: "D", AB: "AB", CD: "CD" },
     colors: {
@@ -50,8 +46,7 @@ export const STAGES = [
       "Build a spin-valve filter by aligning parallel spins (UP+UP, DOWN+DOWN) to block HELIOS's sensor pulses.",
     equation: "tan θ ≈ 2Δ / (αR)",
     countermeasureText:
-      "HELIOS has enabled the Skyrmion Hall Effect (Magnus Force). Shots curve sideways in mid-air; compensate by aiming against the red drift vector. (Placeholder text: the drift model is a team-owned stub and currently zero.)",
-    countermeasure: "hall-drift",
+      "HELIOS has enabled the Skyrmion Hall Effect (Magnus force, tan θ ≈ 2Δ/(αR)). Shots curve sideways in mid-air; compensate by aiming against the orange drift vector.",
     types: ["UP", "DOWN"],
     labels: { UP: "↑", DOWN: "↓", UP_UP: "↑↑", DOWN_DOWN: "↓↓" },
     colors: { UP: "#ff6b6b", DOWN: "#4ecdc4", UP_UP: "#ff9f43", DOWN_DOWN: "#55efc4" },
@@ -72,8 +67,7 @@ export const STAGES = [
       "Complete the counter-device by pairing opposite optical phases (+90° and -90°) to cancel HELIOS's wavefront and form the interference lens.",
     equation: "Φ_total = Φ_lens + Φ_wave = 0",
     countermeasureText:
-      "HELIOS has cranked the drift to maximum and destabilized the phase field. Every shot is deflected; use the red vector to compensate. (Placeholder text: the drift model is a team-owned stub and currently zero.)",
-    countermeasure: "hall-drift",
+      "HELIOS has cranked the Magnus drift to maximum and destabilized the phase field. Every shot is heavily deflected; use the orange drift vector to compensate.",
     types: ["+90", "-90"],
     labels: { "+90": "+90", "-90": "-90", RESONANCE: "Φ=0" },
     colors: { "+90": "#a29bfe", "-90": "#ffe66d", RESONANCE: "#ff9f43" },

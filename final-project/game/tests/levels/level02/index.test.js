@@ -120,8 +120,8 @@ describe("level02 loop wiring", () => {
     expect(driftAcceleration).not.toHaveBeenCalled();
     rafCb(17); // 17 ms elapsed -> one fixed 1/60 s step
     expect(driftAcceleration).toHaveBeenCalled();
-    // stage 1 carries the "none" countermeasure key
-    expect(driftAcceleration.mock.calls.some((call) => call[2] === "none")).toBe(true);
+    // stage 1 carries the "self-assembly" stage id
+    expect(driftAcceleration.mock.calls.some((call) => call[2] === "self-assembly")).toBe(true);
   });
 
   it("renders every rAF frame but only steps on whole 1/60 s boundaries", () => {
