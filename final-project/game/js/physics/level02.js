@@ -6,11 +6,15 @@
 // ============================================================================
 
 // Per-step velocity change applied to a flung ball.
-//   vx, vy:          current ball velocity (px/frame)
+//   vx, vy:          current ball velocity (px per step)
 //   countermeasure:  the stage's key from js/levels/level02/stages.js
 //                    ("none" | "hall-drift")
-// Returns { ax, ay } in px/frame^2, added to the velocity once per step by
-// js/levels/level02/arena.js stepBall (the game loop wires the two together).
+// Returns { ax, ay } in px per step^2, added to the velocity once per
+// simulation step by js/levels/level02/arena.js stepBall (the game loop wires
+// the two together). The loop runs a FIXED timestep (js/levels/level02/clock.js):
+// one step is always 1/60 s of simulated time regardless of the display's
+// refresh rate, so constants calibrated per step behave identically on
+// 60/120/144 Hz displays. Calibrate models against that 1/60 s step unit.
 //
 // TODO-PHYSICS (team): real Skyrmion Hall / Magnus force model — the
 // prototype curved shots with a velocity-perpendicular drift proportional to

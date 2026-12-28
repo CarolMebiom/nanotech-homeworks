@@ -7,6 +7,7 @@ vi.mock("../../../js/physics/level02.js", () => ({
 }));
 
 import { driftAcceleration } from "../../../js/physics/level02.js";
+import { STEP_MS } from "../../../js/levels/level02/clock.js";
 import level02 from "../../../js/levels/level02/index.js";
 
 let rafCb = null;
@@ -112,13 +113,45 @@ describe("level02 input", () => {
 });
 
 describe("level02 loop wiring", () => {
-  it("consults the team-owned drift model every step (mocked physics)", () => {
+  it("consults the team-owned drift model on fixed steps (mocked physics)", () => {
     const ctx = setupDom();
     level02.start(ctx);
-    rafCb(); // one frame: update + draw
+    rafCb(0); // first frame: records the timestamp, no simulation step yet
+    expect(driftAcceleration).not.toHaveBeenCalled();
+    rafCb(17); // 17 ms elapsed -> one fixed 1/60 s step
     expect(driftAcceleration).toHaveBeenCalled();
     // stage 1 carries the "none" countermeasure key
     expect(driftAcceleration.mock.calls.some((call) => call[2] === "none")).toBe(true);
+  });
+
+  it("renders every rAF frame but only steps on whole 1/60 s boundaries", () => {
+    const ctx = setupDom();
+    level02.start(ctx);
+    rafCb(0);
+    rafCb(8); // 8 ms: no step boundary crossed yet
+    expect(driftAcceleration).not.toHaveBeenCalled();
+    rafCb(17); // 17 ms total: one step
+    const afterStep = driftAcceleration.mock.calls.length;
+    expect(afterStep).toBeGreaterThan(0);
+    rafCb(25); // +8 ms: remainder only, no new step
+    expect(driftAcceleration.mock.calls.length).toBe(afterStep);
+    rafCb(34); // +9 ms: remainder crosses the boundary -> one more step
+    expect(driftAcceleration.mock.calls.length).toBeGreaterThan(afterStep);
+  });
+
+  it("catches up with multiple steps on a slow frame, clamped on huge gaps", () => {
+    const ctx = setupDom();
+    level02.start(ctx);
+    rafCb(0);
+    rafCb(3 * STEP_MS); // 50 ms -> three steps at once
+    const afterSlow = driftAcceleration.mock.calls.length;
+    expect(afterSlow).toBeGreaterThan(0);
+    rafCb(60_000); // tab-switch gap: clamped to MAX_FRAME_MS -> bounded catch-up
+    const gained = driftAcceleration.mock.calls.length - afterSlow;
+    expect(gained).toBeGreaterThan(0);
+    // Unclamped, a 60 s gap would run ~3600 steps; the clamp bounds it to a
+    // small multiple of what three steps cost (ball count never grows here).
+    expect(gained).toBeLessThanOrEqual(15 * afterSlow);
   });
 });
 

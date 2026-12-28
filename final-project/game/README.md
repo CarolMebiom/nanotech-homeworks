@@ -92,6 +92,12 @@ them; COMPLETE MISSION unlocks when all three are cleared.
 Controls: mouse aim, click or SPACE to inject, 1–4 or a toolkit chip click to
 select ammo, R to reset the stage (on the win screen, R replays the mission).
 
+Fixed timestep: the simulation advances in constant 1/60 s steps (accumulator
+pattern, `js/levels/level02/clock.js`) inside the requestAnimationFrame render
+loop — rendering may fire more or less often, but per-step constants (shot
+speed, drift acceleration) mean the same on 60/120/144 Hz displays. Physics
+models in `js/physics/level02.js` are calibrated per 1/60 s step.
+
 Known prototype game-feel (flagged for review, not bugs): no gravity — balls
 glide and slow only via bounce damping; locked (merged) products are
 pass-through; start blocks use `Math.random` (no seeded `?seed=` RNG yet).

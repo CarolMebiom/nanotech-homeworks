@@ -3,13 +3,16 @@
 // complete }). Wires the pure pieces together: stages.js (config), rules.js
 // (merge/goal rules), game.js (play simulation), arena.js (motion),
 // render.js (canvas), hud.js (side panel) and js/physics/level02.js
-// (team-owned drift, currently a zero TODO-PHYSICS stub).
+// (team-owned drift, currently a zero TODO-PHYSICS stub). The simulation runs
+// on a fixed 1/60 s timestep (clock.js) inside the rAF render loop, so
+// per-step constants behave identically on any display refresh rate.
 //
 // Start blocks use Math.random like the validated prototype (a seeded ?seed=
 // RNG like level 01's is a possible follow-up).
 
 import { driftAcceleration } from "../../physics/level02.js";
 import { createArena, stepBall } from "./arena.js";
+import { createClock, tickClock } from "./clock.js";
 import {
   BALL_R,
   SHOT_SPEED,
@@ -73,6 +76,7 @@ export default {
       cannonAngle: -Math.PI / 2,
       timer: null,
       raf: 0,
+      clock: createClock(),
     };
 
     const syncHud = () => {
@@ -178,8 +182,12 @@ export default {
       }
     };
 
-    const loop = () => {
-      update();
+    // Fixed timestep (clock.js): the simulation advances in whole 1/60 s
+    // steps caught up via the accumulator; rendering happens every rAF frame.
+    const loop = (now) => {
+      const tick = tickClock(state.clock, now);
+      state.clock = tick.clock;
+      for (let i = 0; i < tick.steps; i++) update();
       draw();
       state.raf = requestAnimationFrame(loop);
     };
