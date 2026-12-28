@@ -64,6 +64,38 @@ Rules that hold in every panel:
   Add `?seed=<n>` to the URL to reproduce an exact start; with no parameter a
   fresh seed is derived from `Math.random()`.
 
+## Level 02: combo-pool merge game
+
+Mission 02 ("FOUNDRY RAID") is a three-stage fling-and-merge game (Suika-style):
+aim the injector, fling nanoparticles, and merge complementary pairs before the
+injections run out. Stages play in sequence with a sabotage overlay between
+them; COMPLETE MISSION unlocks when all three are cleared.
+
+- `js/levels/level02/stages.js` — the three stages as team-editable data
+  (types, labels, colors, merge table, goals, shot budgets, panel texts,
+  overlay texts). Rewording a stage never touches logic.
+- `js/levels/level02/rules.js` — pure merge/goal/win-lose rules.
+- `js/levels/level02/game.js` — pure play simulation (aim clamp, start
+  spawns, pair resolution, status machine).
+- `js/levels/level02/arena.js` — pure arena geometry and motion (walls, floor
+  drain gap, funnel slopes, ball stepping, pair collisions).
+- `js/levels/level02/render.js` — canvas renderer (palette mirrors tokens.css).
+- `js/levels/level02/hud.js` — side panel (stage texts, telemetry, toolkit);
+  `hudModel` is pure and unit-tested.
+- `js/levels/level02/index.js` — the level module: loop, input, stage flow.
+- `js/physics/level02.js` — **team-owned**: the drift model
+  `driftAcceleration(vx, vy, countermeasure)` is a zero `TODO-PHYSICS` stub.
+  The loop calls it once per ball per frame and once for the aim preview;
+  replace the stub with the real Skyrmion Hall / Magnus model and stages 2–3
+  gain their drift (the orange aim vector appears automatically).
+
+Controls: mouse aim, click or SPACE to inject, 1–4 or a toolkit chip click to
+select ammo, R to reset the stage (on the win screen, R replays the mission).
+
+Known prototype game-feel (flagged for review, not bugs): no gravity — balls
+glide and slow only via bounce damping; locked (merged) products are
+pass-through; start blocks use `Math.random` (no seeded `?seed=` RNG yet).
+
 ## Deployment (GitHub Pages)
 
 The game is plain static files and is deployed automatically to GitHub Pages from

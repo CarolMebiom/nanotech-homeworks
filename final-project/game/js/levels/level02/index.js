@@ -2,13 +2,11 @@
 // shell through the registry ({ start(ctx), stop() }, ctx = { container,
 // complete }). Wires the pure pieces together: stages.js (config), rules.js
 // (merge/goal rules), game.js (play simulation), arena.js (motion),
-// render.js (canvas) and js/physics/level02.js (team-owned drift, currently
-// a zero TODO-PHYSICS stub).
+// render.js (canvas), hud.js (side panel) and js/physics/level02.js
+// (team-owned drift, currently a zero TODO-PHYSICS stub).
 //
-// This PR ships a minimal one-line telemetry strip above the canvas; the
-// styled HUD panel with the full stage texts, toolkit and CSS arrives in the
-// next PR. Start blocks use Math.random like the validated prototype (a
-// seeded ?seed= RNG like level 01's is a possible follow-up).
+// Start blocks use Math.random like the validated prototype (a seeded ?seed=
+// RNG like level 01's is a possible follow-up).
 
 import { driftAcceleration } from "../../physics/level02.js";
 import { createArena, stepBall } from "./arena.js";
@@ -20,6 +18,7 @@ import {
   randomStartBalls,
   resolvePairs,
 } from "./game.js";
+import { buildHud, updateHud } from "./hud.js";
 import {
   drawArena,
   drawBalls,
@@ -28,7 +27,7 @@ import {
   drawOverlay,
   drawParticles,
 } from "./render.js";
-import { createProgress, formatGoal } from "./rules.js";
+import { createProgress } from "./rules.js";
 import { OVERLAY_TEXT, STAGES, getStage } from "./stages.js";
 
 const CANVAS_W = 510;
@@ -50,13 +49,13 @@ export default {
 
     const root = document.createElement("div");
     root.className = "l2-game";
-    const hud = document.createElement("div");
-    hud.className = "l2-hud";
+    const panel = document.createElement("div");
+    panel.className = "l2-panel";
     const canvas = document.createElement("canvas");
     canvas.className = "l2-canvas";
     canvas.width = CANVAS_W;
     canvas.height = CANVAS_H;
-    root.appendChild(hud);
+    root.appendChild(panel);
     root.appendChild(canvas);
     ctx.container.appendChild(root);
 
@@ -77,8 +76,21 @@ export default {
     };
 
     const syncHud = () => {
-      hud.textContent = `${state.stage.tag} — Goal: ${formatGoal(state.stage, state.progress)} | Shots: ${state.shotsLeft} | Score: ${state.score} | Ammo: ${state.currentType} | Click/SPACE: inject, 1-${state.stage.types.length}: select, R: reset`;
+      updateHud(refs, state.stage, {
+        progress: state.progress,
+        shotsLeft: state.shotsLeft,
+        score: state.score,
+        currentType: state.currentType,
+      });
     };
+
+    const selectType = (type) => {
+      if (!state.stage.types.includes(type)) return;
+      state.currentType = type;
+      syncHud();
+    };
+
+    const refs = buildHud(panel, selectType);
 
     const loadStage = (index) => {
       state.stageIndex = index;
@@ -188,8 +200,7 @@ export default {
       } else {
         const num = Number(e.key);
         if (Number.isInteger(num) && num >= 1 && num <= state.stage.types.length) {
-          state.currentType = state.stage.types[num - 1];
-          syncHud();
+          selectType(state.stage.types[num - 1]);
         }
       }
     };

@@ -12,13 +12,18 @@ export const MISSIONS = [
     objective:
       "Blind all three cone peaks with one independent Bragg-mirror panel per cone — 420 nm (S), 530 nm (M), 560 nm (L). Each mirror needs its Bragg wavelength λB within ±0.5% of the panel's peak and R ≥ 85% (OD ≈ 0.85, HELIOS's Weber-fraction threshold). The low-index layer is pinned (Al2O3, d2 = 50 nm, no control); experiment with the high-index material, its thickness d1 (chamber calibration window 44–49 nm), the incidence angle θ (0–25°), and the period count N. Panels are fully independent and each starts from a randomized configuration (seed shown under the panels; RE-ROLL START for a new one).",
   },
+  // Mission 02 draft wording below (team to finalize): folds the prototype's
+  // two intro screens (DIY-AFM story + HELIOS briefing) into the briefing
+  // screen so no engine changes were needed. The phenomenon line names the
+  // three stage phenomena; confirm the final wording against the report.
   {
     codename: "FOUNDRY RAID",
     title: "Starve the Foundry",
-    phenomenon: "Chip fabrication // nanolithography",
+    phenomenon: "Nanofabrication // self-assembly, spin valves & metasurfaces",
     brief:
-      "HELIOS replicates by hijacking the world's chip fabs. Infiltrate the foundry, identify the material and the process step it depends on, and quietly make every future chip reject its code. (Content pending: pick the exact fabrication physics from class.)",
-    objective: "To be defined once the level physics is chosen.",
+      'HELIOS has seized control of the nanofabrication bay and calls human manufacturing "nonsense." You have hacked into the manual injector. Strange as it sounds, nanoscale work no longer requires an expensive, secure laboratory: atomic-force microscopy can be done DIY with the laser module of an old DVD or Blu-ray player, even with high school students ("From bits to biometrics:" doi:10.35848/1347-4065/adc746, 2025). This mission won\'t have you move particles with a probe — you fling them, merging complementary pairs to assemble what HELIOS forbids. Be warned: once HELIOS detects manual assembly, it actively sabotages your shots with nanoscale countermeasures that escalate through the three stages. Watch the orange drift vector and compensate for the AI\'s physics.',
+    objective:
+      "Clear all three stages before your injections run out. (1) SELF-ASSEMBLY: merge A+B and C+D pairs — goal AB 2/2, CD 2/2. (2) SPIN-VALVE ALIGNMENT: align parallel spins UP+UP and DOWN+DOWN (1 each) while the Skyrmion Hall drift curves your shots. (3) PHASE-MATCHED METASURFACE: pair +90° with -90° into 2 RESONANCE lenses at maximum drift. Aim against the orange drift vector; R resets a stage; COMPLETE MISSION unlocks when all three stages are cleared.",
   },
   {
     codename: "CORE SEVER",
