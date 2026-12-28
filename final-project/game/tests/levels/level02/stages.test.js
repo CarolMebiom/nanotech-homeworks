@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COUNTERMEASURE_KEYS, STAGES, getStage } from "../../../js/levels/level02/stages.js";
+import { STAGES, getStage } from "../../../js/levels/level02/stages.js";
 
 describe("STAGES config integrity", () => {
   it("declares exactly three stages with unique ids", () => {
@@ -32,9 +32,8 @@ describe("STAGES config integrity", () => {
     }
   });
 
-  it("uses known countermeasure keys and positive shot/block budgets", () => {
+  it("has positive shot/block budgets", () => {
     for (const stage of STAGES) {
-      expect(COUNTERMEASURE_KEYS).toContain(stage.countermeasure);
       expect(stage.maxShots).toBeGreaterThan(0);
       expect(stage.startBlocks).toBeGreaterThan(0);
     }

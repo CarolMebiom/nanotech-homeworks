@@ -83,11 +83,12 @@ them; COMPLETE MISSION unlocks when all three are cleared.
 - `js/levels/level02/hud.js` — side panel (stage texts, telemetry, toolkit);
   `hudModel` is pure and unit-tested.
 - `js/levels/level02/index.js` — the level module: loop, input, stage flow.
-- `js/physics/level02.js` — **team-owned**: the drift model
-  `driftAcceleration(vx, vy, countermeasure)` is a zero `TODO-PHYSICS` stub.
-  The loop calls it once per ball per frame and once for the aim preview;
-  replace the stub with the real Skyrmion Hall / Magnus model and stages 2–3
-  gain their drift (the orange aim vector appears automatically).
+- `js/physics/level02.js` — **team-owned**: the Skyrmion Hall / Magnus drift
+  model from the physics report. `driftAcceleration(vx, vy, stageId)` applies
+  the report's perpendicular velocity kick (vx ← vx − k·vy, vy ← vy + k·vx,
+  i.e. v_drift ∝ ẑ×v) with the report's per-phase coefficients (k = 0.005 in
+  phase 2, 0.006 in phase 3, 0 in phase 1) per fixed 1/60 s step. The loop
+  calls it once per ball per step and once for the orange aim-preview vector.
 
 Controls: mouse aim, click or SPACE to inject, 1–4 or a toolkit chip click to
 select ammo, R to reset the stage (on the win screen, R replays the mission).

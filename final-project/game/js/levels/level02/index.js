@@ -3,7 +3,7 @@
 // complete }). Wires the pure pieces together: stages.js (config), rules.js
 // (merge/goal rules), game.js (play simulation), arena.js (motion),
 // render.js (canvas), hud.js (side panel) and js/physics/level02.js
-// (team-owned drift, currently a zero TODO-PHYSICS stub). The simulation runs
+// (team-owned Magnus drift model from the physics report). The simulation runs
 // on a fixed 1/60 s timestep (clock.js) inside the rAF render loop, so
 // per-step constants behave identically on any display refresh rate.
 //
@@ -137,9 +137,9 @@ export default {
         p.radius += 1.5;
         if (p.life <= 0) state.particles.splice(i, 1);
       }
-      // Motion + the team-owned countermeasure drift (zero while stubbed).
+      // Motion + the team-owned Magnus drift (js/physics/level02.js).
       state.balls = state.balls
-        .map((b) => stepBall(arena, b, driftAcceleration(b.vx, b.vy, state.stage.countermeasure)))
+        .map((b) => stepBall(arena, b, driftAcceleration(b.vx, b.vy, state.stage.id)))
         .filter((b) => !b.dead);
       const resolved = resolvePairs(state.stage, state.balls, state.progress);
       state.balls = resolved.balls;
@@ -176,7 +176,7 @@ export default {
       drawCannon(g, arena, state.cannonAngle, state.stage.colors[state.currentType]);
       const shotVx = Math.cos(state.cannonAngle) * SHOT_SPEED;
       const shotVy = Math.sin(state.cannonAngle) * SHOT_SPEED;
-      drawDriftVector(g, arena, driftAcceleration(shotVx, shotVy, state.stage.countermeasure));
+      drawDriftVector(g, arena, driftAcceleration(shotVx, shotVy, state.stage.id));
       if (state.status !== "playing") {
         drawOverlay(g, CANVAS_W, CANVAS_H, state.status, OVERLAY_TEXT[state.status]);
       }
