@@ -85,6 +85,26 @@ export const STAGES = [
   },
 ];
 
+// Team-editable overlay text for stage transitions and end states (rendered
+// on the canvas by render.js drawOverlay). "won" fires on the last stage.
+export const OVERLAY_TEXT = {
+  transition: {
+    title: "HELIOS SABOTAGE DETECTED",
+    quote: '"What is this nonsense? Engaging countermeasures..."',
+    hint: "Loading next countermeasure...",
+  },
+  won: {
+    title: "FACTORY RECLAIMED",
+    quote: 'HELIOS: "...nonsense. My nonsense."',
+    hint: "Press R to restart the mission",
+  },
+  lost: {
+    title: "LOCKOUT FAILURE",
+    quote: "",
+    hint: "Press R to retry the stage",
+  },
+};
+
 // Pure: stage config by index, null when out of range.
 export function getStage(index) {
   return STAGES[index] ?? null;
