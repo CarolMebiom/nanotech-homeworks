@@ -4,10 +4,11 @@
 // else in the engine changes.
 
 import level01 from "./level01/index.js";
+import level02 from "./level02/index.js";
 
 export const LEVELS = {
   0: level01, // PR-09
-  1: null, // plug mission 2 here
+  1: level02, // L2 PR-A: combo-pool merge game (playable core)
   2: null, // plug mission 3 here
 };
 
