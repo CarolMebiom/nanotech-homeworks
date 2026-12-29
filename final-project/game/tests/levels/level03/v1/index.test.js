@@ -62,6 +62,15 @@ describe("level03 v1 mount", () => {
     expect(panelText(ctx.container)).toContain(TEXT.currentLabel + " 0.500 A");
     expect(ctx.complete.disabled).toBe(true);
   });
+
+  it("mounts the cross-section canvas next to the panel", () => {
+    const ctx = setupDom();
+    v1.start(ctx);
+    const canvas = ctx.container.querySelector(".l3-canvas");
+    expect(canvas).toBeTruthy();
+    expect(canvas.width).toBe(510);
+    expect(canvas.height).toBe(340);
+  });
 });
 
 describe("level03 v1 dial + engage", () => {
