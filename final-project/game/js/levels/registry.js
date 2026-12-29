@@ -5,11 +5,12 @@
 
 import level01 from "./level01/index.js";
 import level02 from "./level02/index.js";
+import level03 from "./level03/index.js";
 
 export const LEVELS = {
   0: level01, // PR-09
   1: level02, // L2 PR-A: combo-pool merge game (playable core)
-  2: null, // plug mission 3 here
+  2: level03, // L3-01: thermal lockout container (?level3=v1|v2 version flag)
 };
 
 export function getLevel(missionIndex) {
