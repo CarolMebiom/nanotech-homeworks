@@ -80,7 +80,7 @@ describe("panel independence (acceptance 7)", () => {
     const beforeB = snapshot("panel-b", b);
     setControl("panel-a", ".ctl-theta", "25");
     setControl("panel-a", ".ctl-d1", "49");
-    setControl("panel-a", ".ctl-n", "16");
+    setControl("panel-a", ".ctl-n", "13");
     setControl("panel-a", ".ctl-material", "ZnS");
     expect(a.getState()).not.toEqual(beforeB.state); // panel A really changed
     expect(snapshot("panel-b", b)).toEqual(beforeB); // panel B did not
@@ -90,7 +90,7 @@ describe("panel independence (acceptance 7)", () => {
     const { a, b } = mountTwo();
     const beforeB = snapshot("panel-b", b);
     setControl("panel-a", ".ctl-material", "TiO2");
-    setControl("panel-a", ".ctl-d1", "46.55");
+    setControl("panel-a", ".ctl-d1", "51.8");
     setControl("panel-a", ".ctl-n", "3");
     setControl("panel-a", ".ctl-theta", "0");
     expect(a.isSolved()).toBe(true);
@@ -123,7 +123,7 @@ describe("blue ↔ green cross-panel independence (acceptance 7)", () => {
     const beforeGreenState = green.getState();
     setControl("panel-green", ".ctl-theta", "25");
     setControl("panel-green", ".ctl-d1", "80");
-    setControl("panel-green", ".ctl-n", "16");
+    setControl("panel-green", ".ctl-n", "13");
     setControl("panel-green", ".ctl-material", "TiO2");
     expect(green.getState()).not.toEqual(beforeGreenState); // green really changed
     expect(snapshot("panel-blue", blue)).toEqual(beforeBlue); // blue did not
@@ -135,7 +135,7 @@ describe("blue ↔ green cross-panel independence (acceptance 7)", () => {
     const beforeBlueState = blue.getState();
     setControl("panel-blue", ".ctl-theta", "25");
     setControl("panel-blue", ".ctl-d1", "49");
-    setControl("panel-blue", ".ctl-n", "16");
+    setControl("panel-blue", ".ctl-n", "13");
     setControl("panel-blue", ".ctl-material", "ZnS");
     expect(blue.getState()).not.toEqual(beforeBlueState); // blue really changed
     expect(snapshot("panel-green", green)).toEqual(beforeGreen); // green did not
@@ -145,8 +145,8 @@ describe("blue ↔ green cross-panel independence (acceptance 7)", () => {
     const { blue, green } = mountBlueGreen();
     const beforeBlue = snapshot("panel-blue", blue);
     setControl("panel-green", ".ctl-material", "ZnS");
-    setControl("panel-green", ".ctl-d1", "74.45");
-    setControl("panel-green", ".ctl-n", "4");
+    setControl("panel-green", ".ctl-d1", "79.7");
+    setControl("panel-green", ".ctl-n", "3");
     setControl("panel-green", ".ctl-theta", "0");
     expect(green.isSolved()).toBe(true);
     expect(blue.isSolved()).toBe(false);
@@ -163,8 +163,8 @@ describe("blue ↔ green cross-panel independence (acceptance 7)", () => {
     expect(greenRoot.style.getPropertyValue("--accent")).toBe("#4fd58a");
     expect(blueRoot.querySelector(".panel-label").textContent).toBe("BLUE // S CONES");
     expect(greenRoot.querySelector(".panel-label").textContent).toBe("GREEN // M CONES");
-    expect(blueRoot.querySelector(".ro-cal").textContent).toBe("CAL 44–49 nm");
-    expect(greenRoot.querySelector(".ro-cal").textContent).toBe("CAL 73–80 nm");
+    expect(blueRoot.querySelector(".ro-cal").textContent).toBe("CAL 49–54 nm");
+    expect(greenRoot.querySelector(".ro-cal").textContent).toBe("CAL 77–85 nm");
   });
 });
 
@@ -186,7 +186,7 @@ describe("three-panel independence (acceptance 8)", () => {
     const beforeRedState = red.getState();
     setControl("panel-red", ".ctl-theta", "25");
     setControl("panel-red", ".ctl-d1", "98");
-    setControl("panel-red", ".ctl-n", "16");
+    setControl("panel-red", ".ctl-n", "13");
     setControl("panel-red", ".ctl-material", "TiO2");
     expect(red.getState()).not.toEqual(beforeRedState); // red really changed
     expect(snapshot("panel-blue", blue)).toEqual(beforeBlue); // blue did not
@@ -201,7 +201,7 @@ describe("three-panel independence (acceptance 8)", () => {
     setControl("panel-blue", ".ctl-theta", "25");
     setControl("panel-blue", ".ctl-d1", "49");
     setControl("panel-green", ".ctl-material", "TiO2");
-    setControl("panel-green", ".ctl-n", "16");
+    setControl("panel-green", ".ctl-n", "13");
     expect(blue.getState()).not.toEqual(beforeBlueState); // blue really changed
     expect(green.getState()).not.toEqual(beforeGreenState); // green really changed
     expect(snapshot("panel-red", red)).toEqual(beforeRed); // red did not
@@ -212,8 +212,8 @@ describe("three-panel independence (acceptance 8)", () => {
     const beforeBlue = snapshot("panel-blue", blue);
     const beforeGreen = snapshot("panel-green", green);
     setControl("panel-red", ".ctl-material", "Si3N4");
-    setControl("panel-red", ".ctl-d1", "94.8");
-    setControl("panel-red", ".ctl-n", "9");
+    setControl("panel-red", ".ctl-d1", "98.5");
+    setControl("panel-red", ".ctl-n", "6");
     setControl("panel-red", ".ctl-theta", "0");
     expect(red.isSolved()).toBe(true);
     expect(blue.isSolved()).toBe(false);
@@ -234,9 +234,9 @@ describe("three-panel independence (acceptance 8)", () => {
     expect(blueRoot.querySelector(".panel-label").textContent).toBe("BLUE // S CONES");
     expect(greenRoot.querySelector(".panel-label").textContent).toBe("GREEN // M CONES");
     expect(redRoot.querySelector(".panel-label").textContent).toBe("RED // L CONES");
-    expect(blueRoot.querySelector(".ro-cal").textContent).toBe("CAL 44–49 nm");
-    expect(greenRoot.querySelector(".ro-cal").textContent).toBe("CAL 73–80 nm");
-    expect(redRoot.querySelector(".ro-cal").textContent).toBe("CAL 88–98 nm");
+    expect(blueRoot.querySelector(".ro-cal").textContent).toBe("CAL 49–54 nm");
+    expect(greenRoot.querySelector(".ro-cal").textContent).toBe("CAL 77–85 nm");
+    expect(redRoot.querySelector(".ro-cal").textContent).toBe("CAL 97–99 nm");
   });
 });
 

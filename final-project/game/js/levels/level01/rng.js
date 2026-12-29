@@ -49,9 +49,10 @@ export function drawPanelSeed(master) {
 // (material, d1, theta, N) so a seed always reproduces the same start.
 //
 // spec = { materials, d1Min, d1Max, d1Step, thetaMin, thetaMax, nMin, nMax,
-//          isSolved, fallback }
-// `fallback` is returned if 1000 re-rolls all land on solved states (cannot
-// happen with the real win condition; panels pass a known-unsolved state).
+//          isSolved, isAllowed?, fallback }
+// `isAllowed` optionally applies a shared constraint such as the layer budget.
+// `fallback` is returned if 1000 re-rolls all land on solved/disallowed states;
+// panels pass a known-unsolved state that also satisfies their constraints.
 export function rollInitialState(rng, spec) {
   const d1Steps = Math.round((spec.d1Max - spec.d1Min) / spec.d1Step);
   const thetaSteps = spec.thetaMax - spec.thetaMin;
@@ -62,7 +63,8 @@ export function rollInitialState(rng, spec) {
       thetaDeg: spec.thetaMin + Math.floor(rng() * (thetaSteps + 1)),
       N: spec.nMin + Math.floor(rng() * (spec.nMax - spec.nMin + 1)),
     };
-    if (!spec.isSolved(candidate)) return candidate;
+    if ((!spec.isAllowed || spec.isAllowed(candidate)) && !spec.isSolved(candidate))
+      return candidate;
   }
   return spec.fallback;
 }

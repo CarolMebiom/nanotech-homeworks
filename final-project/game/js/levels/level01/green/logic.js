@@ -32,19 +32,18 @@ export const PANEL = {
 // range, but the thumb is hard-clamped to the calibration window and state
 // validation rejects anything outside it (values outside are unreachable).
 export const D1_TRACK = { min: 60, max: 95 }; // nm, visible slider range
-export const D1_WINDOW = { min: 73, max: 80 }; // nm, chamber calibration window
+export const D1_WINDOW = { min: 77, max: 85 }; // nm, chamber calibration window
 
-// Optimization rule (team design): a panel is won only with the MINIMUM
-// stack that meets every target — extra periods don't count, so layer
-// optimization is part of the challenge. Below MIN_WIN_PAIRS the
-// reflectance target already fails, so the win rule N <= MIN_WIN_PAIRS
-// effectively pins N to exactly the minimum.
-export const MIN_WIN_PAIRS = 4; // pairs; fewest that can win this panel (8 layers)
+// Minimum stack for this cone peak. The existing team optimization rule
+// requires a win at this minimum; the level container separately enforces the
+// shared 26-physical-layer budget across all three mirrors during edits and
+// re-rolls.
+export const MIN_WIN_PAIRS = 3; // periods; minimum winning stack (6 physical layers)
 
 // Deterministic default state: the randomizer's fallback and a convenience
 // for tests. An intruder material (TiO2) at the window edge, always unsolved.
 export function createState() {
-  return { material: "TiO2", d1: D1_WINDOW.min, thetaDeg: 0, N: 3 };
+  return { material: "TiO2", d1: D1_WINDOW.min, thetaDeg: 0, N: MIN_WIN_PAIRS };
 }
 
 // Pure: is every control inside its hard limits? Direct state injection
@@ -99,10 +98,10 @@ export function computePanel(state) {
   };
 }
 
-// Win condition — all four must hold simultaneously:
-// 1. d1 inside the calibration window, 2. λB(θ) within ±0.5% of the cone
-// peak, 3. R >= 85%, 4. N at most the minimum winning stack (optimization
-// rule: extra periods don't count).
+// Win condition — d1 inside the calibration window, λB(θ) within ±0.5%
+// of the cone peak, R >= 85%, and exactly the tabulated minimum stack
+// (the existing team optimization rule). The combined layer budget is a
+// separate level-level constraint.
 export function isD1InWindow(d1) {
   return d1 >= D1_WINDOW.min && d1 <= D1_WINDOW.max;
 }
@@ -124,19 +123,23 @@ export function isSolved(state) {
     isD1InWindow(state.d1) &&
     isPeakMatched(lambdaB) &&
     isReflectanceMet(reflectance) &&
-    state.N <= MIN_WIN_PAIRS // optimization rule: extra periods don't win
+    state.N === MIN_WIN_PAIRS
   );
 }
 
 // Randomized starting controls (shared level rule, implemented in
 // ../rng.js): uniform over all six materials (decoys included), d1 uniform on
-// the calibration-window grid, theta uniform in 0–25°, N uniform in 1–16 —
+// the calibration-window grid, theta uniform in 0–25°, N uniform in 1–13 —
 // re-rolled until the start does NOT satisfy the win condition, so the panel
 // never starts already solved. Never randomized: the win condition, the
 // calibration window, the pinned d2, the angle range, and the physics.
 // `rng` is a mulberry32 stream (see ../rng.js); the same seed always
-// reproduces the same start.
-export function randomInitialState(rng) {
+// reproduces the same start. Optional nMax/isAllowed constraints let the page
+// container keep randomized starts inside the shared layer budget.
+export function randomInitialState(rng, options = {}) {
+  const nMax = Math.max(N_MIN, Math.min(N_MAX, options.nMax ?? N_MAX));
+  const baseFallback = createState();
+  const fallback = options.fallback ?? { ...baseFallback, N: Math.min(baseFallback.N, nMax) };
   return rollInitialState(rng, {
     materials: SELECTABLE_MATERIALS,
     d1Min: D1_WINDOW.min,
@@ -145,9 +148,10 @@ export function randomInitialState(rng) {
     thetaMin: THETA_MIN,
     thetaMax: THETA_MAX,
     nMin: N_MIN,
-    nMax: N_MAX,
+    nMax,
     isSolved,
-    fallback: createState(),
+    isAllowed: options.isAllowed,
+    fallback,
   });
 }
 
@@ -163,10 +167,9 @@ export function decoyHint(state) {
   return null;
 }
 
-// Pure: contextual hint for the optimization rule. Shown only when every
-// target is met (d1 inside the window, λB matched, R >= 85%) but N exceeds
-// the minimum winning stack — the player is told to remove periods without
-// being handed the exact number. Never reveals which material can win.
+// Pure: contextual hint for the existing optimization rule. Shown when the
+// optical targets are met but N exceeds the minimum winning stack; the shared
+// 26-layer budget is reported separately by the level container.
 export function optimizationHint(state) {
   if (!validateState(state) || state.N <= MIN_WIN_PAIRS) return null;
   const { lambdaB, reflectance } = computePanel(state);

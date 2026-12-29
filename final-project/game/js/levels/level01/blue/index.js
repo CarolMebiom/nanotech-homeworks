@@ -1,8 +1,7 @@
-// Blue panel module: mounts one fully independent Bragg-mirror panel into a
-// root element. Every mount creates its own state, its own PRNG stream, and
-// its own DOM — panels never share mutable state, so solving or tweaking one
-// panel cannot affect another. The page container (../index.js) mounts the
-// panels side by side and gives each its own seed.
+// Blue panel module: mounts one Bragg-mirror panel into a root element.
+// Every mount creates its own state, PRNG stream, and DOM. Standalone mounts
+// are independent; the page container can supply optional callbacks that
+// coordinate the shared layer budget without sharing panel state objects.
 import { mulberry32, deriveSessionSeed } from "../rng.js";
 import { applyParams, randomInitialState } from "./logic.js";
 import {
@@ -16,7 +15,8 @@ import {
 import { drawPanel } from "./render.js";
 import { panelStatus } from "./win.js";
 
-// options = { seed?, onSolvedChange? }. `seed` seeds this panel's own PRNG
+// options = { seed?, onStateChange?, onSolvedChange?, canAcceptState?, randomOptions? }.
+// `seed` seeds this panel's own PRNG
 // stream (the container derives one per panel from the session seed); when
 // omitted, a fresh random seed is derived so standalone mounts still start
 // randomized. The starting controls are randomized (shared level rule) and
@@ -25,24 +25,33 @@ import { panelStatus } from "./win.js";
 export function mountPanel(root, options = {}) {
   const refs = buildPanelDom(root);
   const rng = mulberry32(options.seed ?? deriveSessionSeed());
-  let state = randomInitialState(rng);
+  const drawInitialState = () => randomInitialState(rng, options.randomOptions?.() ?? {});
+  let state = drawInitialState();
   applyStateToControls(refs, state);
 
   const refresh = () => {
     const status = updateHud(refs, state);
     const ctx = refs.canvas.getContext("2d");
     if (ctx) drawPanel(ctx, refs.canvas.width, refs.canvas.height, state, status);
-    if (options.onSolvedChange) options.onSolvedChange(status.solved);
+    if (options.onStateChange) options.onStateChange({ ...state }, status);
+    if (options.onSolvedChange) options.onSolvedChange(status.solved, { ...state }, status);
   };
 
   const onChange = () => {
     snapD1ToWindow(refs); // hard clamp: the thumb cannot rest outside the CAL window
-    state = applyParams(state, readControls(refs)); // rejects invalid injection
+    const next = applyParams(state, readControls(refs)); // rejects invalid injection
+    if (next === state || (options.canAcceptState && !options.canAcceptState(next, state))) {
+      // Revert both local validation failures and shared-budget rejections so
+      // the controls never display a state that was not accepted.
+      applyStateToControls(refs, state);
+    } else {
+      state = next;
+    }
     refresh();
   };
 
   const onReroll = () => {
-    state = randomInitialState(rng); // next start from the same stream, never solved
+    state = drawInitialState(); // next start from the same stream, never solved
     applyStateToControls(refs, state);
     refresh();
   };

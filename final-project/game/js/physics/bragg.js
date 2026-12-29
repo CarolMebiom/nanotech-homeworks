@@ -21,12 +21,12 @@ export function transmission(lambda_nm, params) {
 
 // Refractive indices at visible wavelengths (team-provided table).
 const N_TABLE = {
-  TiO2: 2.61,
-  SiO2: 1.46,
+  TiO2: 2.49,
+  SiO2: 1.47,
   Si3N4: 2.02,
-  ZnS: 2.37,
-  Al2O3: 1.77,
-  MgF2: 1.38,
+  ZnS: 2.31,
+  Al2O3: 1.62,
+  MgF2: 1.42,
 };
 
 export function refractiveIndex(material) {
@@ -43,11 +43,17 @@ export function braggWavelength({ n1, d1, n2, d2, thetaDeg }) {
   return 2 * dTotal * Math.sqrt(nAvg * nAvg - Math.sin(theta) ** 2);
 }
 
-// Reflectance of an N-layer high/low stack on a substrate of index nS:
-// T = (4·nS/nH²)·(nL/nH)^(2N), R = 1 − T.
-export function stackReflectance({ nH, nL, nS, N }) {
-  const T = ((4 * nS) / (nH * nH)) * Math.pow(nL / nH, 2 * N);
-  return 1 - T;
+// Transmission of an N-period high/low stack on a substrate of index nS:
+// T = (4·nS/nH²)·(nL/nH)^(2N). N counts periods; a period has two
+// physical layers, hence the exponent 2N.
+export function stackTransmission({ nH, nL, nS, N }) {
+  return ((4 * nS) / (nH * nH)) * Math.pow(nL / nH, 2 * N);
+}
+
+// Reflectance is R = 1 − T, with the 85% blocking target applied by the
+// level logic rather than hidden in the physics function.
+export function stackReflectance(params) {
+  return 1 - stackTransmission(params);
 }
 
 // TODO-PHYSICS (team): real transfer-matrix spectrum T(λ) for the full stack.

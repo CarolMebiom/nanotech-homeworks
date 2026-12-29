@@ -1,11 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import level01, { allPanelsSolved, resolveSessionSeed } from "../../../js/levels/level01/index.js";
 
-// Page-container tests: the container mounts the registered panels side by
-// side, resolves the session seed (?seed= URL parameter, else Math.random),
-// gives each panel its own PRNG seed, and drives COMPLETE MISSION from their
-// aggregated solved flags. jsdom has no canvas 2D context, so getContext is
-// stubbed.
 function stubCanvas() {
   const fake = {
     clearRect: vi.fn(),
@@ -42,12 +37,11 @@ function setup(seed) {
 }
 
 function setControl(root, selector, value) {
-  const el = root.querySelector(selector);
-  el.value = value;
-  el.dispatchEvent(new Event("input"));
+  const element = root.querySelector(selector);
+  element.value = value;
+  element.dispatchEvent(new Event("input"));
 }
 
-// Observable start of the mounted panel (controls + readouts).
 function snapshotStart(container) {
   const root = container.querySelector(".bragg-panel");
   return {
@@ -58,18 +52,34 @@ function snapshotStart(container) {
   };
 }
 
-describe("allPanelsSolved", () => {
-  it("requires at least one panel and every flag true", () => {
+const WINNING = [
+  { material: "TiO2", d1: 51.8, thetaDeg: 0, N: 3 },
+  { material: "ZnS", d1: 79.7, thetaDeg: 0, N: 3 },
+  { material: "Si3N4", d1: 98.5, thetaDeg: 0, N: 6 },
+];
+
+function solveAll(roots) {
+  // Free the randomized stacks first so the hard shared cap permits the
+  // minimum winning configuration to be built in mount order.
+  for (const root of roots) setControl(root, ".ctl-n", "1");
+  for (const [index, state] of WINNING.entries()) {
+    setControl(roots[index], ".ctl-material", state.material);
+    setControl(roots[index], ".ctl-d1", String(state.d1));
+    setControl(roots[index], ".ctl-theta", String(state.thetaDeg));
+    setControl(roots[index], ".ctl-n", String(state.N));
+  }
+}
+
+describe("container pure helpers", () => {
+  it("requires at least one panel and every optical flag", () => {
     expect(allPanelsSolved([])).toBe(false);
     expect(allPanelsSolved([true])).toBe(true);
     expect(allPanelsSolved([false])).toBe(false);
     expect(allPanelsSolved([true, false, true])).toBe(false);
     expect(allPanelsSolved([true, true, true])).toBe(true);
   });
-});
 
-describe("resolveSessionSeed", () => {
-  it("prefers an explicit override, then the ?seed= URL parameter, then random", () => {
+  it("prefers an explicit seed, then the URL, then random", () => {
     expect(resolveSessionSeed(42, "?seed=7", () => 0.5)).toBe(42);
     expect(resolveSessionSeed(undefined, "?seed=7", () => 0.5)).toBe(7);
     expect(resolveSessionSeed(undefined, "", () => 0.5)).toBe(2147483648);
@@ -78,95 +88,72 @@ describe("resolveSessionSeed", () => {
 });
 
 describe("page container", () => {
-  it("mounts the blue, green, and red panels; COMPLETE unlocks only when all three are solved", () => {
+  it("mounts all panels and unlocks COMPLETE only for three optical wins within budget", () => {
     const ctx = setup(20260727);
     level01.start(ctx);
-    const panels = ctx.container.querySelectorAll(".bragg-panel");
-    expect(panels.length).toBe(3);
+    const roots = ctx.container.querySelectorAll(".bragg-panel");
+    expect(roots).toHaveLength(3);
     expect(ctx.complete.disabled).toBe(true);
-
-    const [blueRoot, greenRoot, redRoot] = panels;
-    // solve the blue panel (TiO2, 420 nm window) — COMPLETE stays disabled
-    setControl(blueRoot, ".ctl-material", "TiO2");
-    setControl(blueRoot, ".ctl-d1", "46.55");
-    setControl(blueRoot, ".ctl-n", "3");
-    setControl(blueRoot, ".ctl-theta", "0");
-    expect(ctx.complete.disabled).toBe(true);
-
-    // solve the green panel (ZnS, 530 nm window) — still disabled
-    setControl(greenRoot, ".ctl-material", "ZnS");
-    setControl(greenRoot, ".ctl-d1", "74.45");
-    setControl(greenRoot, ".ctl-n", "4");
-    setControl(greenRoot, ".ctl-theta", "0");
-    expect(ctx.complete.disabled).toBe(true);
-
-    // solve the red panel (Si3N4, 560 nm window) — COMPLETE unlocks
-    setControl(redRoot, ".ctl-material", "Si3N4");
-    setControl(redRoot, ".ctl-d1", "94.8");
-    setControl(redRoot, ".ctl-n", "9");
-    setControl(redRoot, ".ctl-theta", "0");
+    solveAll(roots);
     expect(ctx.complete.disabled).toBe(false);
 
-    // live, not latched: moving off the win disables COMPLETE again
-    setControl(blueRoot, ".ctl-theta", "20");
+    // The optical win is live, not latched.
+    setControl(roots[0], ".ctl-theta", "20");
     expect(ctx.complete.disabled).toBe(true);
-
     level01.stop();
     expect(ctx.container.innerHTML).toBe("");
   });
 
-  it("acceptance 10: all three solved at once — 6 + 8 + 18 = 32 layers; extra periods re-lock", () => {
+  it("uses 6 + 6 + 12 = 24 layers at minimum and enforces the shared cap live", () => {
     const ctx = setup(20260727);
     level01.start(ctx);
-    const [blueRoot, greenRoot, redRoot] = ctx.container.querySelectorAll(".bragg-panel");
-
-    // team winning configs: TiO2 N=3 (blue), ZnS N=4 (green), Si3N4 N=9 (red)
-    setControl(blueRoot, ".ctl-material", "TiO2");
-    setControl(blueRoot, ".ctl-d1", "46.55");
-    setControl(blueRoot, ".ctl-n", "3");
-    setControl(blueRoot, ".ctl-theta", "0");
-    setControl(greenRoot, ".ctl-material", "ZnS");
-    setControl(greenRoot, ".ctl-d1", "74.45");
-    setControl(greenRoot, ".ctl-n", "4");
-    setControl(greenRoot, ".ctl-theta", "0");
-    setControl(redRoot, ".ctl-material", "Si3N4");
-    setControl(redRoot, ".ctl-d1", "94.8");
-    setControl(redRoot, ".ctl-n", "9");
-    setControl(redRoot, ".ctl-theta", "0");
-
-    // completed state: every badge shown, COMPLETE enabled
+    const roots = ctx.container.querySelectorAll(".bragg-panel");
+    solveAll(roots);
+    const layers = [...roots].map((root) =>
+      Number(/\/\/ (\d+) layers/.exec(root.querySelector(".ro-n").textContent)[1])
+    );
+    expect(layers).toEqual([6, 6, 12]);
+    expect(layers.reduce((a, b) => a + b, 0)).toBe(24);
     expect(ctx.complete.disabled).toBe(false);
-    for (const root of [blueRoot, greenRoot, redRoot]) {
-      expect(root.querySelector(".panel-badge").hidden).toBe(false);
-    }
+    for (const root of roots) expect(root.querySelector(".panel-badge").hidden).toBe(false);
 
-    // layers per panel: 6 + 8 + 18 = 32
-    const layers = [blueRoot, greenRoot, redRoot].map((root) => {
-      const text = root.querySelector(".ro-n").textContent;
-      return Number(/\/\/ (\d+) layers/.exec(text)[1]);
-    });
-    expect(layers).toEqual([6, 8, 18]);
-    expect(layers.reduce((a, b) => a + b, 0)).toBe(32);
-
-    // optimization rule: extra periods don't win. Cranking every panel past
-    // its minimum (N=16, still inside its OWN 32-layer cap — no shared
-    // budget) keeps the states valid but unsolved: badges drop, the
-    // contextual hint shows, and COMPLETE re-locks.
-    for (const root of [blueRoot, greenRoot, redRoot]) {
-      setControl(root, ".ctl-n", "16");
-      expect(root.querySelector(".ro-n").textContent).toBe("N=16 // 32 layers"); // cap respected
-      expect(root.querySelector(".panel-badge").hidden).toBe(true); // over the minimum stack
-      expect(root.querySelector(".panel-hint").hidden).toBe(false); // contextual hint shown
-    }
+    // The extra period fits the budget but is over the panel's minimum win
+    // stack, so the existing optimization rule keeps COMPLETE locked.
+    setControl(roots[0], ".ctl-n", "4");
+    expect(roots[0].querySelector(".panel-badge").hidden).toBe(true);
+    expect(ctx.container.querySelector(".level-layer-budget").textContent).toBe(
+      "Clean-room budget: 26 / 26 layers"
+    );
     expect(ctx.complete.disabled).toBe(true);
-
-    // back at the minimum stacks: badges return and COMPLETE unlocks again
-    setControl(blueRoot, ".ctl-n", "3");
-    setControl(greenRoot, ".ctl-n", "4");
-    setControl(redRoot, ".ctl-n", "9");
+    // A further period would make 28 layers, so the edit is rejected and
+    // both the controls and the accepted 26-layer state remain unchanged.
+    setControl(roots[0], ".ctl-n", "5");
+    expect(roots[0].querySelector(".ro-n").textContent).toBe("N=4 // 8 layers");
+    expect(ctx.container.querySelector(".level-layer-budget").textContent).toBe(
+      "Clean-room budget: 26 / 26 layers"
+    );
+    expect(ctx.complete.disabled).toBe(true);
+    setControl(roots[0], ".ctl-n", "3");
     expect(ctx.complete.disabled).toBe(false);
-
     level01.stop();
+  });
+
+  it("keeps seeded starts and re-rolls within the shared 26-layer cap", () => {
+    const totalLayers = (roots) =>
+      [...roots].reduce(
+        (total, root) =>
+          total + Number(/\/\/ (\d+) layers/.exec(root.querySelector(".ro-n").textContent)[1]),
+        0
+      );
+    for (const seed of [1, 2, 3, 20260727]) {
+      const ctx = setup(seed);
+      level01.start(ctx);
+      const roots = ctx.container.querySelectorAll(".bragg-panel");
+      expect(totalLayers(roots)).toBeLessThanOrEqual(26);
+      for (const root of roots) root.querySelector(".panel-reroll").click();
+      expect(totalLayers(roots)).toBeLessThanOrEqual(26);
+      level01.stop();
+    }
   });
 
   it("shows the session seed discreetly under the panels", () => {
@@ -199,12 +186,12 @@ describe("page container", () => {
     level01.stop();
   });
 
-  it("stop() is safe to call when nothing is running", () => {
+  it("stop() is safe when nothing is running", () => {
     level01.stop();
     const ctx = setup(9);
     level01.start(ctx);
     level01.stop();
-    level01.stop(); // no throw
+    level01.stop();
     expect(ctx.container.innerHTML).toBe("");
   });
 });

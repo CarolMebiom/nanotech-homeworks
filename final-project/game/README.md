@@ -30,39 +30,54 @@ Then open the printed URL (default http://localhost:3000).
 - `js/physics/` — **team-owned** physics models; the AI only writes `TODO-PHYSICS` stubs
 - `tests/` — Vitest suite mirroring `js/`
 
-## Level 01: independent Bragg panels
+## Level 01: Bragg panels with a shared layer budget
 
-Mission 01 ("BLIND OPTIC") is a single page of fully independent Bragg-mirror
-panels — one per HELIOS cone peak (blue 420 nm now; green 530 nm and red
-560 nm join by mirroring `js/levels/level01/blue/`). No stage progression, no
-shared mutable state, no locking: solving or tweaking one panel never affects
-another.
+Mission 01 ("BLIND OPTIC") is a single page with one Bragg-mirror panel per
+HELIOS cone peak: blue 420 nm, green 530 nm, and red 560 nm. Panel state
+objects remain independent; the container aggregates their live states for the
+COMPLETE MISSION button and coordinates the shared clean-room budget.
 
-- `js/levels/level01/index.js` — thin page container, registry-facing
-  `{ start(ctx), stop() }` with `ctx = { container, complete, seed? }`. It
-  mounts the panels and only aggregates their solved flags for the COMPLETE
-  MISSION button.
-- `js/levels/level01/shared.js` — constants shared by all panels (materials,
-  pinned low layer Al2O3 d2 = 50 nm, d1 calibration window 44–49 nm on a
-  35–60 nm track, θ 0–25°, N 1–16, R ≥ 85%, ±0.5% peak tolerance).
+- `js/levels/level01/index.js` — registry-facing `{ start(ctx), stop() }`
+  container. It mounts the panels, shows `used / 26` physical layers, rejects
+  edits and re-rolls that would exceed the shared total, and unlocks COMPLETE
+  MISSION only when every panel is solved within that budget.
+- `js/levels/level01/shared.js` — shared materials, pinned low layer Al2O3
+  (`n = 1.62`, `d2 = 50 nm`), glass substrate `nS = 1.41`, θ 0–25°, N 1–13
+  periods, R ≥ 85%, ±0.5% peak tolerance, and the 26-physical-layer total
+  budget helpers.
 - `js/levels/level01/rng.js` — shared seeded randomness (mulberry32) and the
   initial-state rules every panel reuses.
 - `js/levels/level01/blue/` — one panel: `logic.js` (pure logic + the `PANEL`
   config block a mirrored panel edits), `win.js` (status + formatting),
-  `hud.js` (DOM), `render.js` (canvas), `index.js` (`mountPanel`).
+  `hud.js` (DOM), `render.js` (canvas), `index.js` (`mountPanel`). Green and
+  red mirror this structure with their own calibration data.
 
-Rules that hold in every panel:
+The team-owned model in `js/physics/bragg.js` uses
+`λB = 2(nL·dL + nH·dH)` at normal incidence and
+`λB(θ) = 2(dL + dH)·sqrt(nAvg² − sin²θ)`, where `nAvg` is weighted by the
+layer thicknesses. Transmission is
+`T = (4·nS/nH²)·(nL/nH)^(2N)`, with `R = 1 − T`. In the UI, N counts high/low
+periods, so `2N` is the physical layer count.
 
-- The low-index layer (Al2O3, n = 1.77, d2 = 50 nm) is **pinned**: it has no
-  control anywhere — only a static HUD note and the drawn stack layer.
-- Each panel **starts from a randomized configuration** (material uniform over
-  all six, d1 uniform on the calibration window, θ uniform 0–25°, N uniform
-  1–16), re-rolled until the start is **not** solved. `RE-ROLL START` draws a
-  new start. Never randomized: the win condition, the calibration window, the
-  pinned d2, the angle range, and the physics.
-- **Seed debugging**: the session seed is shown discreetly under the panels.
-  Add `?seed=<n>` to the URL to reproduce an exact start; with no parameter a
-  fresh seed is derived from `Math.random()`.
+| Panel        | d1 window | Minimum stack     | On-target θ interval at exact matching d1 |
+| ------------ | --------- | ----------------- | ----------------------------------------- |
+| Blue 420 nm  | 49–54 nm  | 6 layers (N = 3)  | 0–11.9°                                   |
+| Green 530 nm | 77–85 nm  | 6 layers (N = 3)  | 0–11.8°                                   |
+| Red 560 nm   | 97–99 nm  | 12 layers (N = 6) | 0–10.9°                                   |
+
+The selectable high-layer indices are TiO2 2.49, SiO2 1.47, Si3N4 2.02, ZnS
+2.31, Al2O3 1.62, and MgF2 1.42. The low-index Al2O3 layer is **pinned**: it
+has no control anywhere — only a static HUD note and the drawn stack layer.
+Each panel starts from a randomized configuration (material uniform over all
+six, d1 uniform on its calibration window, θ uniform 0–25°, N uniform over the
+available period range), re-rolled until the start is **not** solved and fits
+the remaining shared budget. `RE-ROLL START` draws a new start under the same
+constraint. The minimum complete design uses 24 physical layers. The existing
+optimization rule still requires each panel to win at its tabulated minimum;
+extra periods do not win. Independently, edits or re-rolls that would exceed
+the shared 26-layer total are rejected without changing the accepted state.
+Seed debugging is available with `?seed=<n>`; without it a fresh seed is
+derived from `Math.random()`.
 
 ## Level 02: combo-pool merge game
 
