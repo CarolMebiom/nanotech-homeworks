@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  epilogueDestination,
   epilogueKey,
   finishMission,
   openLevel,
@@ -73,12 +74,21 @@ describe("epilogueKey (pure epilogue selection)", () => {
   });
 });
 
+describe("epilogueDestination (pure post-epilogue routing)", () => {
+  it("returns earlier missions to the hub and the final mission to the ending", () => {
+    expect(epilogueDestination(0, 3)).toBe("hub");
+    expect(epilogueDestination(1, 3)).toBe("hub");
+    expect(epilogueDestination(2, 3)).toBe("ending");
+  });
+});
+
 describe("finishMission (COMPLETE MISSION flow)", () => {
   function setupFlowDom() {
     document.body.innerHTML = `
       <div class="screen" id="screen-level"></div>
       <div class="screen" id="screen-briefing"></div>
       <div class="screen" id="screen-cutscene"></div>
+      <div class="screen" id="screen-ending"></div>
       <div class="screen" id="screen-hub"></div>
       <span id="level-header"></span>
       <div id="level-play" style="display: none">
@@ -134,6 +144,15 @@ describe("finishMission (COMPLETE MISSION flow)", () => {
     expect(getProgress().completed[2]).toBe(true);
     expect(getProgress().unlocked).toBe(3);
     expect(document.getElementById("cut-header").textContent).toContain("MISSION 03");
+    vi.useRealTimers();
+  });
+
+  it("finishing the final epilogue opens the ending panel instead of the hub", () => {
+    openBriefing(2);
+    finishMission();
+    for (let i = 0; i < 20; i++) advance(); // click through every line
+    expect(document.getElementById("screen-ending").classList.contains("active")).toBe(true);
+    expect(document.getElementById("screen-hub").classList.contains("active")).toBe(false);
     vi.useRealTimers();
   });
 });

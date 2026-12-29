@@ -15,8 +15,14 @@ export function epilogueKey(missionIndex) {
   return "after" + missionIndex;
 }
 
+// Pure: where the epilogue leads. The final mission gets a dedicated ending
+// panel; earlier missions return to the hub to decrypt the next one.
+export function epilogueDestination(missionIndex, missionCount = MISSIONS.length) {
+  return missionIndex === missionCount - 1 ? "ending" : "hub";
+}
+
 // COMPLETE MISSION flow: stop the running level, record progress, play the
-// mission's epilogue cutscene, then land back on the hub.
+// mission's epilogue cutscene, then land on its destination screen.
 export function finishMission() {
   const i = getCurrentMission();
   stopActiveLevel();
@@ -24,7 +30,7 @@ export function finishMission() {
   playCutscene(
     CUTSCENES[epilogueKey(i)],
     `EPILOGUE // MISSION 0${i + 1} // ${MISSIONS[i].codename}`,
-    () => showScene("hub")
+    () => showScene(epilogueDestination(i))
   );
 }
 

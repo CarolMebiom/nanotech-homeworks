@@ -5,6 +5,7 @@ import { blip, loadSound } from "./core/audio.js";
 import { startBackground } from "./bg/background.js";
 import "./scenes/codex.js";
 import { wireCutsceneControls } from "./scenes/cutscene.js";
+import { wireEnding } from "./scenes/ending.js";
 import { backTarget, wireTitle } from "./scenes/title.js";
 import { wireHub } from "./scenes/hub.js";
 import { wireMissions } from "./scenes/missions.js";
@@ -24,6 +25,7 @@ wireMissions();
 wireBriefing();
 wireLevel();
 wireCutsceneControls();
+wireEnding();
 
 document.getElementById("btn-codex-back").addEventListener("click", () => showScene("hub"));
 document

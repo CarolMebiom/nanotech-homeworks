@@ -740,3 +740,39 @@
   border-color: var(--orange);
   color: var(--orange);
 }
+
+/* ending: a quiet, centered final panel after the last epilogue. */
+.ending-window {
+  max-width: 680px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.ending-body {
+  padding: 42px 32px;
+}
+
+.ending-kicker {
+  color: var(--green);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+}
+
+.ending-title {
+  margin: 18px 0;
+  color: var(--cyan);
+  font-size: 42px;
+  letter-spacing: 0.24em;
+  text-shadow: 0 0 24px rgba(53, 224, 255, 0.45);
+}
+
+.ending-text {
+  max-width: 560px;
+  margin: 0 auto 18px;
+}
+
+.ending-footnote {
+  color: var(--dim);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
