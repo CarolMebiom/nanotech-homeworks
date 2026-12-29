@@ -107,7 +107,7 @@ export function buildPanelDom(root) {
   return refs;
 }
 
-// Static note for the pinned low layer. The Al2O3 layer (n = 1.77, d2 = 50 nm)
+// Static note for the pinned low layer. The Al2O3 layer (n = 1.62, d2 = 50 nm)
 // has NO control anywhere in the panel — it appears only as this note and as
 // the drawn layer in the stack render. Built from the shared constants and
 // the team-owned physics table, never hardcoded.

@@ -53,12 +53,12 @@ describe("spectrumY", () => {
 
 describe("stackLayers", () => {
   it("builds N periods of (high d1, pinned Al2O3 50 nm) on a glass substrate", () => {
-    const layers = stackLayers({ material: "ZnS", d1: 74.47, thetaDeg: 0, N: 4 });
-    expect(layers.length).toBe(9); // 2N layers + substrate
-    expect(layers[0]).toEqual({ kind: "high", material: "ZnS", thicknessNm: 74.47 });
+    const layers = stackLayers({ material: "ZnS", d1: 79.7, thetaDeg: 0, N: 3 });
+    expect(layers.length).toBe(7); // 2N layers + substrate
+    expect(layers[0]).toEqual({ kind: "high", material: "ZnS", thicknessNm: 79.7 });
     expect(layers[1]).toEqual({ kind: "low", material: "Al2O3", thicknessNm: 50 });
     expect(layers[2].kind).toBe("high");
-    expect(layers[8]).toEqual({ kind: "substrate", material: "glass", thicknessNm: 0 });
+    expect(layers[6]).toEqual({ kind: "substrate", material: "glass", thicknessNm: 0 });
   });
 });
 
@@ -89,11 +89,11 @@ describe("withAlpha", () => {
 describe("drawPanel", () => {
   it("draws background, stack layers, target band, rays, and spectrum", () => {
     const ctx = fakeCtx();
-    const state = { material: "ZnS", d1: 74.47, thetaDeg: 20, N: 4 };
+    const state = { material: "ZnS", d1: 79.7, thetaDeg: 20, N: 3 };
     drawPanel(ctx, 420, 320, state, panelStatus(state));
-    // background + 9 stack layers + target band = at least 11 fillRect calls
-    expect(ctx.fillRect.mock.calls.length).toBeGreaterThanOrEqual(11);
-    expect(ctx.strokeRect.mock.calls.length).toBeGreaterThanOrEqual(10); // layers + spectrum frame
+    // background + 7 stack layers + target band = at least 9 fillRect calls
+    expect(ctx.fillRect.mock.calls.length).toBeGreaterThanOrEqual(9);
+    expect(ctx.strokeRect.mock.calls.length).toBeGreaterThanOrEqual(8); // layers + spectrum frame
     expect(ctx.stroke).toHaveBeenCalled();
     expect(ctx.fillText).toHaveBeenCalled();
     expect(ctx.arc).toHaveBeenCalled(); // θ arc at θ=20°
@@ -110,8 +110,8 @@ describe("drawPanel", () => {
         alphas.push(v);
       },
     });
-    const dim = { material: "ZnS", d1: 74.47, thetaDeg: 0, N: 1 }; // R ≈ 40%
-    const bright = { material: "ZnS", d1: 74.47, thetaDeg: 0, N: 8 }; // R ≈ 99%
+    const dim = { material: "ZnS", d1: 79.7, thetaDeg: 0, N: 1 }; // R ≈ 48%
+    const bright = { material: "ZnS", d1: 79.7, thetaDeg: 0, N: 8 }; // R ≈ 99.6%
     drawPanel(ctx, 420, 320, dim, panelStatus(dim));
     drawPanel(ctx, 420, 320, bright, panelStatus(bright));
     // per draw, the only alpha strictly inside (0,1) is the reflected ray's
@@ -122,9 +122,9 @@ describe("drawPanel", () => {
 
   it("stays graceful for decoy states (negative R) and invalid states", () => {
     const ctx = fakeCtx();
-    const decoy = { material: "MgF2", d1: 76, thetaDeg: 0, N: 16 };
+    const decoy = { material: "MgF2", d1: 79.7, thetaDeg: 0, N: 13 };
     expect(() => drawPanel(ctx, 420, 320, decoy, panelStatus(decoy))).not.toThrow();
-    const invalid = { material: "ZnS", d1: 99, thetaDeg: 0, N: 4 };
+    const invalid = { material: "ZnS", d1: 99, thetaDeg: 0, N: 3 };
     expect(() => drawPanel(ctx, 420, 320, invalid, panelStatus(invalid))).not.toThrow();
   });
 });

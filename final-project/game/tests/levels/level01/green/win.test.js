@@ -12,69 +12,65 @@ import {
   panelStatus,
 } from "../../../../js/levels/level01/green/win.js";
 
-describe("panelStatus", () => {
-  it("reports a winning state as solved with live physics numbers", () => {
-    const s = panelStatus({ material: "ZnS", d1: 74.47, thetaDeg: 0, N: 4 });
-    expect(s.valid).toBe(true);
-    expect(s.solved).toBe(true);
-    expect(s.layers).toBe(8);
-    expect(s.hint).toBeNull();
-    expect(s.lambdaB).toBeCloseTo(530, 0);
-    expect(s.reflectance).toBeGreaterThanOrEqual(0.85);
+const winning = { material: "ZnS", d1: 79.7, thetaDeg: 0, N: 3 };
+
+describe("green panelStatus", () => {
+  it("reports the tabulated winning state with live physics", () => {
+    const status = panelStatus(winning);
+    expect(status.valid).toBe(true);
+    expect(status.solved).toBe(true);
+    expect(status.layers).toBe(6);
+    expect(status.hint).toBeNull();
+    expect(status.lambdaB).toBeCloseTo(530, 0);
+    expect(status.reflectance).toBeCloseTo(0.874, 3);
   });
 
   it("reports the initial state as unsolved", () => {
-    const s = panelStatus(createState());
-    expect(s.valid).toBe(true);
-    expect(s.solved).toBe(false);
+    const status = panelStatus(createState());
+    expect(status.valid).toBe(true);
+    expect(status.solved).toBe(false);
   });
 
-  it("carries the decoy hint for low-contrast materials", () => {
-    const s = panelStatus({ material: "SiO2", d1: 76, thetaDeg: 0, N: 3 });
-    expect(s.solved).toBe(false);
-    expect(s.hint).toContain("contrast inverted");
+  it("carries decoy hints and rejects below-minimum stacks", () => {
+    expect(panelStatus({ ...winning, material: "SiO2" }).hint).toContain("contrast inverted");
+    const below = panelStatus({ ...winning, N: 2 });
+    expect(below.solved).toBe(false);
+    expect(below.hint).toBeNull();
   });
 
-  it("reports an over-minimum on-target state as unsolved with the contextual hint", () => {
-    const s = panelStatus({ material: "ZnS", d1: 74.47, thetaDeg: 0, N: 5 });
-    expect(s.valid).toBe(true);
-    expect(s.solved).toBe(false);
-    expect(s.hint).toContain("remove periods");
+  it("rejects an over-minimum stack with the contextual hint", () => {
+    const status = panelStatus({ ...winning, N: 4 });
+    expect(status.valid).toBe(true);
+    expect(status.solved).toBe(false);
+    expect(status.layers).toBe(8);
+    expect(status.hint).toContain("remove periods");
   });
 
-  it("stays graceful for invalid states: valid false, solved false, no win", () => {
-    const s = panelStatus({ material: "ZnS", d1: 99, thetaDeg: 0, N: 4 });
-    expect(s.valid).toBe(false);
-    expect(s.solved).toBe(false);
+  it("stays graceful for invalid states", () => {
+    const status = panelStatus({ ...winning, d1: 99 });
+    expect(status.valid).toBe(false);
+    expect(status.solved).toBe(false);
+    expect(Number.isFinite(status.lambdaB)).toBe(false);
   });
 });
 
-describe("formatting", () => {
-  it("formats λB with one decimal and guards non-finite values", () => {
+describe("green formatting", () => {
+  it("formats wavelength, reflectance, dimensions, layers, and calibration", () => {
     expect(formatLambdaB(529.99)).toBe("λB(θ) = 530.0 nm");
     expect(formatLambdaB(NaN)).toBe("λB(θ) = –");
-  });
-
-  it("clamps reflectance into 0–100% (decoy R can go negative)", () => {
-    expect(formatReflectance(0.8952)).toBe("R = 90%");
+    expect(formatReflectance(0.874)).toBe("R = 87%");
     expect(formatReflectance(-0.94)).toBe("R = 0%");
     expect(formatReflectance(1.2)).toBe("R = 100%");
     expect(formatReflectance(NaN)).toBe("R = –");
-  });
-
-  it("formats d1, θ, layers, and the calibration window", () => {
-    expect(formatD1(74.47)).toBe("d1 = 74.47 nm");
+    expect(formatD1(79.7)).toBe("d1 = 79.70 nm");
     expect(formatTheta(20)).toBe("θ = 20°");
-    expect(formatLayers(4)).toBe("N=4 // 8 layers");
-    expect(formatCalibration()).toBe("CAL 73–80 nm");
+    expect(formatLayers(3)).toBe("N=3 // 6 layers");
+    expect(formatCalibration()).toBe("CAL 77–85 nm");
   });
 
-  it("formats the objective without revealing the winning material", () => {
+  it("formats the objective and badge without revealing the material", () => {
     expect(formatObjective()).toBe("Target: λB within ±2.6 nm of 530 nm and R ≥ 85%");
     expect(formatObjective()).not.toContain("ZnS");
-  });
-
-  it("names the per-panel badge", () => {
     expect(BADGE_TEXT).toBe("HELIOS BLINDED");
   });
 });

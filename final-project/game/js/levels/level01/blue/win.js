@@ -17,8 +17,7 @@ export const BADGE_TEXT = "HELIOS BLINDED";
 // Full live status of the panel for the HUD and the renderer. Invalid states
 // (e.g. rejected direct injection) report valid: false and solved: false
 // without leaking NaN into the win flag. The hint combines the decoy hint
-// (material problem) with the optimization hint (over-minimum stack),
-// decoy first.
+// (material problem) with the over-minimum-stack hint, decoy first.
 export function panelStatus(state) {
   const valid = validateState(state);
   const { lambdaB, reflectance } = valid ? computePanel(state) : { lambdaB: NaN, reflectance: NaN };

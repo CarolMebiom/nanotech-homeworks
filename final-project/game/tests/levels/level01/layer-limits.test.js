@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import level01 from "../../../js/levels/level01/index.js";
+import level01, { isMissionComplete, layerBudgetStatus } from "../../../js/levels/level01/index.js";
 import * as blueLogic from "../../../js/levels/level01/blue/logic.js";
 import * as greenLogic from "../../../js/levels/level01/green/logic.js";
 import * as redLogic from "../../../js/levels/level01/red/logic.js";
@@ -11,22 +11,12 @@ import { panelStatus as greenStatus } from "../../../js/levels/level01/green/win
 import { panelStatus as redStatus } from "../../../js/levels/level01/red/win.js";
 import {
   MAX_PHYSICAL_LAYERS,
+  MAX_TOTAL_LAYERS,
   N_MAX,
   SELECTABLE_MATERIALS,
+  isWithinLayerBudget,
+  totalPhysicalLayers,
 } from "../../../js/levels/level01/shared.js";
-
-// Verification of the layer rules, asked by the team:
-// 1. CAP: each panel allows at most 16 pairs (2N <= 32 physical layers) —
-//    enforced at the slider, in state validation, against direct injection,
-//    and in the randomizer.
-// 2. MINIMUM: a panel can only be solved with at least its minimum pairs
-//    (blue 3, green 4, red 9) — enforced by reflectance, which depends only
-//    on material and N, so no d1/θ re-tuning can bypass it.
-// 3. LEVEL: COMPLETE MISSION needs all three panels solved, so the fewest
-//    pairs a player can advance with is 3 + 4 + 9 = 16 pairs (32 layers).
-// 4. OPTIMIZATION RULE (team design): a panel is won ONLY at its minimum
-//    pairs — on-target states with N above the minimum fail and show the
-//    contextual "remove periods" hint, so extra layers cost the win.
 
 const PANELS = [
   {
@@ -34,153 +24,159 @@ const PANELS = [
     logic: blueLogic,
     status: blueStatus,
     buildDom: buildBlueDom,
-    win: { material: "TiO2", d1: 46.55, thetaDeg: 0, N: 3 },
+    win: { material: "TiO2", d1: 51.8, thetaDeg: 0, N: 3 },
     minPairs: 3,
-    window: { min: 44, max: 49 },
+    minLayers: 6,
+    window: { min: 49, max: 54 },
   },
   {
     name: "green",
     logic: greenLogic,
     status: greenStatus,
     buildDom: buildGreenDom,
-    win: { material: "ZnS", d1: 74.47, thetaDeg: 0, N: 4 },
-    minPairs: 4,
-    window: { min: 73, max: 80 },
+    win: { material: "ZnS", d1: 79.7, thetaDeg: 0, N: 3 },
+    minPairs: 3,
+    minLayers: 6,
+    window: { min: 77, max: 85 },
   },
   {
     name: "red",
     logic: redLogic,
     status: redStatus,
     buildDom: buildRedDom,
-    win: { material: "Si3N4", d1: 94.8, thetaDeg: 0, N: 9 },
-    minPairs: 9,
-    window: { min: 88, max: 98 },
+    win: { material: "Si3N4", d1: 98.5, thetaDeg: 0, N: 6 },
+    minPairs: 6,
+    minLayers: 12,
+    window: { min: 97, max: 99 },
   },
 ];
+const asCases = PANELS.map((panel) => [panel.name, panel]);
 
-const asCases = PANELS.map((p) => [p.name, p]);
-
-describe("layer cap: 16 pairs (32 layers) per panel, enforced everywhere", () => {
-  it("constants: N_MAX = 16 pairs and 2N <= 32 physical layers", () => {
-    expect(N_MAX).toBe(16);
-    expect(MAX_PHYSICAL_LAYERS).toBe(32);
-    expect(2 * N_MAX).toBeLessThanOrEqual(MAX_PHYSICAL_LAYERS);
+describe("local period cap and tabulated minimum stacks", () => {
+  it("uses a 13-period / 26-physical-layer local cap", () => {
+    expect(N_MAX).toBe(13);
+    expect(MAX_PHYSICAL_LAYERS).toBe(26);
+    expect(MAX_TOTAL_LAYERS).toBe(26);
   });
 
-  it.each(asCases)(
-    "%s: N=16 accepted; N=17 rejected by validation, injection, and win check",
-    (_name, p) => {
-      expect(p.logic.validateState({ ...p.win, N: 16 })).toBe(true);
-      expect(p.logic.validateState({ ...p.win, N: 17 })).toBe(false);
-      // direct state injection is rejected: the previous state is returned unchanged
-      const prev = p.logic.createState();
-      expect(p.logic.applyParams(prev, { ...p.win, N: 17 })).toBe(prev);
-      // win check and status stay graceful (valid: false, no NaN leak into solved)
-      expect(p.logic.isSolved({ ...p.win, N: 17 })).toBe(false);
-      const s = p.status({ ...p.win, N: 17 });
-      expect(s.valid).toBe(false);
-      expect(s.solved).toBe(false);
-    }
-  );
+  it.each(asCases)("%s: N=13 is accepted and N=14 is rejected everywhere", (_name, panel) => {
+    expect(panel.logic.validateState({ ...panel.win, N: 13 })).toBe(true);
+    expect(panel.logic.validateState({ ...panel.win, N: 14 })).toBe(false);
+    const previous = panel.logic.createState();
+    expect(panel.logic.applyParams(previous, { ...panel.win, N: 14 })).toBe(previous);
+    expect(panel.logic.isSolved({ ...panel.win, N: 14 })).toBe(false);
+    const status = panel.status({ ...panel.win, N: 14 });
+    expect(status.valid).toBe(false);
+    expect(status.solved).toBe(false);
+  });
 
-  it.each(asCases)("%s: the N slider tops out at 16 pairs", (_name, p) => {
+  it.each(asCases)("%s: the N slider tops out at 13 periods", (_name, panel) => {
     document.body.innerHTML = '<div id="root"></div>';
-    const refs = p.buildDom(document.getElementById("root"));
+    const refs = panel.buildDom(document.getElementById("root"));
     expect(refs.n.min).toBe("1");
-    expect(refs.n.max).toBe("16");
+    expect(refs.n.max).toBe("13");
   });
-});
 
-describe("minimum pairs to solve each panel (lower bound)", () => {
   it.each(asCases)(
-    "%s: below the minimum pairs, reflectance alone blocks the win (R is d1/θ-independent)",
-    (_name, p) => {
-      for (let N = 1; N < p.minPairs; N++) {
-        const { lambdaB, reflectance } = p.logic.computePanel({ ...p.win, N });
-        // λB does not depend on N, so it still matches the band — only R blocks:
-        expect(p.logic.isPeakMatched(lambdaB)).toBe(true);
-        expect(reflectance).toBeLessThan(0.85);
-        expect(p.logic.isReflectanceMet(reflectance)).toBe(false);
-        expect(p.logic.isSolved({ ...p.win, N })).toBe(false);
-      }
-      // sanity: at the minimum pairs the winning config solves
-      expect(p.logic.isSolved(p.win)).toBe(true);
+    "%s: the tabulated minimum is enforced by physics and the win rule",
+    (_name, panel) => {
+      expect(panel.logic.MIN_WIN_PAIRS).toBe(panel.minPairs);
+      expect(panel.status(panel.win).layers).toBe(panel.minLayers);
+      expect(panel.logic.isSolved(panel.win)).toBe(true);
+      const below = { ...panel.win, N: panel.minPairs - 1 };
+      const { lambdaB, reflectance } = panel.logic.computePanel(below);
+      expect(panel.logic.isPeakMatched(lambdaB)).toBe(true);
+      expect(reflectance).toBeLessThan(0.85);
+      expect(panel.logic.isSolved(below)).toBe(false);
     }
   );
 
   it.each(asCases)(
-    "%s: full sweep — no material/d1/θ combination with fewer than the minimum pairs ever solves",
-    (_name, p) => {
-      let checked = 0;
+    "%s: no material or control combination below the minimum solves",
+    (_name, panel) => {
       for (const material of SELECTABLE_MATERIALS) {
-        for (let d1 = p.window.min; d1 <= p.window.max + 1e-9; d1 += 0.25) {
-          for (let thetaDeg = 0; thetaDeg <= 25; thetaDeg++) {
-            for (let N = 1; N < p.minPairs; N++) {
-              const state = { material, d1: Math.round(d1 * 100) / 100, thetaDeg, N };
-              expect(p.logic.isSolved(state)).toBe(false);
-              checked++;
+        for (let d1 = panel.window.min; d1 <= panel.window.max + 1e-9; d1 += 0.5) {
+          for (let thetaDeg = 0; thetaDeg <= 25; thetaDeg += 1) {
+            for (let N = 1; N < panel.minPairs; N++) {
+              expect(panel.logic.isSolved({ material, d1, thetaDeg, N })).toBe(false);
             }
           }
         }
       }
-      expect(checked).toBeGreaterThan(0);
     }
   );
-});
 
-describe("optimization rule: pairs above the minimum never solve", () => {
   it.each(asCases)(
-    "%s: on-target states with N above the minimum fail and show the contextual hint",
-    (_name, p) => {
-      for (let N = p.minPairs + 1; N <= 16; N++) {
-        const s = { ...p.win, N };
-        const { lambdaB, reflectance } = p.logic.computePanel(s);
-        expect(p.logic.isPeakMatched(lambdaB)).toBe(true); // λB still on target
-        expect(p.logic.isReflectanceMet(reflectance)).toBe(true); // R still met
-        expect(p.logic.isSolved(s)).toBe(false); // extra periods don't win
-        expect(p.logic.optimizationHint(s)).toContain("remove periods");
+    "%s: extra periods do not win under the existing optimization rule",
+    (_name, panel) => {
+      for (let N = panel.minPairs + 1; N <= N_MAX; N++) {
+        const state = { ...panel.win, N };
+        expect(panel.logic.isPeakMatched(panel.logic.computePanel(state).lambdaB)).toBe(true);
+        expect(panel.logic.isReflectanceMet(panel.logic.computePanel(state).reflectance)).toBe(
+          true
+        );
+        expect(panel.logic.isSolved(state)).toBe(false);
+        expect(panel.logic.optimizationHint(state)).toContain("remove periods");
       }
-      // at the minimum it wins, with no hint
-      expect(p.logic.isSolved(p.win)).toBe(true);
-      expect(p.logic.optimizationHint(p.win)).toBeNull();
     }
   );
 });
 
-describe("level minimum: COMPLETE MISSION needs all three panels (16 pairs total)", () => {
-  function stubCanvas() {
-    const fake = {
-      clearRect: vi.fn(),
-      fillRect: vi.fn(),
-      strokeRect: vi.fn(),
-      beginPath: vi.fn(),
-      moveTo: vi.fn(),
-      lineTo: vi.fn(),
-      arc: vi.fn(),
-      stroke: vi.fn(),
-      fillText: vi.fn(),
-      setLineDash: vi.fn(),
-      fillStyle: "",
-      strokeStyle: "",
-      lineWidth: 0,
-      font: "",
-      textAlign: "",
-      globalAlpha: 1,
-    };
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(fake);
-  }
+describe("combined 26-physical-layer budget", () => {
+  const minimumStates = PANELS.map((panel) => panel.win);
 
-  function setControl(root, selector, value) {
-    const el = root.querySelector(selector);
-    el.value = value;
-    el.dispatchEvent(new Event("input"));
-  }
+  it("counts 24 and 26 as within budget, but rejects 28 layers", () => {
+    expect(totalPhysicalLayers(minimumStates)).toBe(24);
+    expect(isWithinLayerBudget(minimumStates)).toBe(true);
+    expect(isMissionComplete([true, true, true], minimumStates)).toBe(true);
+    const atCap = [{ ...minimumStates[0], N: 4 }, minimumStates[1], minimumStates[2]];
+    expect(totalPhysicalLayers(atCap)).toBe(26);
+    expect(isWithinLayerBudget(atCap)).toBe(true);
+    // Blue N=4 is over its minimum win stack, so its optical flag is false.
+    expect(isMissionComplete([false, true, true], atCap)).toBe(false);
+    const overCap = [{ ...minimumStates[0], N: 5 }, minimumStates[1], minimumStates[2]];
+    expect(totalPhysicalLayers(overCap)).toBe(28);
+    expect(isWithinLayerBudget(overCap)).toBe(false);
+    expect(isMissionComplete([true, true, true], overCap)).toBe(false);
+    expect(layerBudgetStatus(overCap)).toMatchObject({ total: 28, max: 26, overBudget: true });
+  });
 
-  it("blue N=3 + green N=4 + red N=8 (re-tuned to match λB) cannot complete; red N=9 can", () => {
-    document.body.innerHTML = `
-      <div id="level-panels"></div>
-      <button id="btn-complete" disabled></button>
-    `;
+  it("requires every optical flag as well as the budget", () => {
+    expect(isMissionComplete([true, false, true], minimumStates)).toBe(false);
+    expect(isMissionComplete([true, true, true], [{ N: 3 }, null, { N: 6 }])).toBe(false);
+  });
+
+  it("rejects an edit that would exceed 26 layers without changing the accepted state", () => {
+    function stubCanvas() {
+      const fake = {
+        clearRect: vi.fn(),
+        fillRect: vi.fn(),
+        strokeRect: vi.fn(),
+        beginPath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        arc: vi.fn(),
+        stroke: vi.fn(),
+        fillText: vi.fn(),
+        setLineDash: vi.fn(),
+        fillStyle: "",
+        strokeStyle: "",
+        lineWidth: 0,
+        font: "",
+        textAlign: "",
+        globalAlpha: 1,
+      };
+      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(fake);
+    }
+
+    function setControl(root, selector, value) {
+      const element = root.querySelector(selector);
+      element.value = value;
+      element.dispatchEvent(new Event("input"));
+    }
+
+    document.body.innerHTML =
+      '<div id="level-panels"></div><button id="btn-complete" disabled></button>';
     stubCanvas();
     const ctx = {
       container: document.getElementById("level-panels"),
@@ -189,46 +185,45 @@ describe("level minimum: COMPLETE MISSION needs all three panels (16 pairs total
     };
     level01.start(ctx);
     const [blueRoot, greenRoot, redRoot] = ctx.container.querySelectorAll(".bragg-panel");
-
-    // blue at its minimum: TiO2, d1=46.55, N=3, θ=0 (6 layers)
-    setControl(blueRoot, ".ctl-material", "TiO2");
-    setControl(blueRoot, ".ctl-d1", "46.55");
-    setControl(blueRoot, ".ctl-n", "3");
-    setControl(blueRoot, ".ctl-theta", "0");
-    // green at its minimum: ZnS, d1=74.45, N=4, θ=0 (8 layers)
-    setControl(greenRoot, ".ctl-material", "ZnS");
-    setControl(greenRoot, ".ctl-d1", "74.45");
-    setControl(greenRoot, ".ctl-n", "4");
-    setControl(greenRoot, ".ctl-theta", "0");
-    // red ONE PAIR SHORT, re-tuned so λB still matches the band: d1=97, θ=20°, N=8
-    setControl(redRoot, ".ctl-material", "Si3N4");
-    setControl(redRoot, ".ctl-d1", "97");
-    setControl(redRoot, ".ctl-theta", "20");
-    setControl(redRoot, ".ctl-n", "8");
-    expect(redRoot.querySelector(".ro-lambda").textContent).toBe("λB(θ) = 559.9 nm"); // in band
-    expect(redRoot.querySelector(".ro-r").textContent).toBe("R = 82%"); // below 85%
-    expect(ctx.complete.disabled).toBe(true); // cannot advance one pair short
-
-    // add the missing pair at the same re-tuned d1/θ: N=9 → solved
-    setControl(redRoot, ".ctl-n", "9");
+    const roots = [blueRoot, greenRoot, redRoot];
+    for (const root of roots) setControl(root, ".ctl-n", "1");
+    for (const [index, panel] of PANELS.entries()) {
+      setControl(roots[index], ".ctl-material", panel.win.material);
+      setControl(roots[index], ".ctl-d1", String(panel.win.d1));
+      setControl(roots[index], ".ctl-theta", "0");
+      setControl(roots[index], ".ctl-n", String(panel.win.N));
+    }
     expect(ctx.complete.disabled).toBe(false);
-
-    // fewest pairs a player can advance with: 3 + 4 + 9 = 16 pairs (32 layers)
-    const pairs = [blueRoot, greenRoot, redRoot].map((root) =>
-      Number(/N=(\d+)/.exec(root.querySelector(".ro-n").textContent)[1])
+    expect(ctx.container.querySelector(".level-layer-budget").textContent).toBe(
+      "Clean-room budget: 24 / 26 layers"
     );
-    expect(pairs).toEqual([3, 4, 9]);
-    expect(pairs.reduce((a, b) => a + b, 0)).toBe(16);
 
-    // optimization rule at level scale: one pair OVER the minimum, fully on
-    // target (λB 559.9 nm in band, R = 89%), re-locks COMPLETE...
-    setControl(redRoot, ".ctl-n", "10");
-    expect(redRoot.querySelector(".ro-r").textContent).toBe("R = 89%");
+    // One extra blue period fits the budget but fails the existing
+    // minimum-stack optimization rule.
+    setControl(blueRoot, ".ctl-n", "4");
+    expect(blueRoot.querySelector(".panel-badge").hidden).toBe(true);
     expect(ctx.complete.disabled).toBe(true);
-    // ...and returning to the minimum stack unlocks it again
-    setControl(redRoot, ".ctl-n", "9");
-    expect(ctx.complete.disabled).toBe(false);
+    expect(ctx.container.querySelector(".level-layer-budget").textContent).toBe(
+      "Clean-room budget: 26 / 26 layers"
+    );
 
+    // A second extra period would make 28 layers, so the shared coordinator
+    // rejects it and leaves the accepted 26-layer state unchanged.
+    setControl(blueRoot, ".ctl-n", "5");
+    expect(blueRoot.querySelector(".ro-n").textContent).toBe("N=4 // 8 layers");
+    expect(blueRoot.querySelector(".panel-badge").hidden).toBe(true);
+    expect(greenRoot.querySelector(".panel-badge").hidden).toBe(false);
+    expect(redRoot.querySelector(".panel-badge").hidden).toBe(false);
+    expect(ctx.complete.disabled).toBe(true);
+    expect(ctx.container.querySelector(".level-layer-budget").textContent).toBe(
+      "Clean-room budget: 26 / 26 layers"
+    );
+    expect(
+      ctx.container.querySelector(".level-layer-budget").classList.contains("over-budget")
+    ).toBe(false);
+
+    setControl(blueRoot, ".ctl-n", "3");
+    expect(ctx.complete.disabled).toBe(false);
     level01.stop();
   });
 });

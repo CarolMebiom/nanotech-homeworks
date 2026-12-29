@@ -110,6 +110,18 @@ describe("rollInitialState (shared rules)", () => {
     }
   });
 
+  it("honors an optional shared constraint while drawing", () => {
+    const spec = { ...baseSpec, isSolved: () => false, isAllowed: (s) => s.N <= 2 };
+    for (let seed = 0; seed < 50; seed++) {
+      expect(rollInitialState(mulberry32(seed), spec).N).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("uses the fallback when every candidate is disallowed", () => {
+    const spec = { ...baseSpec, isSolved: () => false, isAllowed: () => false };
+    expect(rollInitialState(mulberry32(1), spec)).toEqual(baseSpec.fallback);
+  });
+
   it("is deterministic for a fixed seed, including the re-roll sequence", () => {
     const spec = { ...baseSpec, isSolved: (s) => s.material === "A" };
     const r1 = mulberry32(31);

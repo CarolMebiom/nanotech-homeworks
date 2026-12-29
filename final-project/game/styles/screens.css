@@ -329,6 +329,18 @@
   justify-content: flex-end;
 }
 
+/* Shared clean-room budget for the three Bragg mirrors. */
+.level-layer-budget {
+  flex-basis: 100%;
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 0.06em;
+}
+
+.level-layer-budget.over-budget {
+  color: var(--orange);
+}
+
 /* Discreet session-seed line under the panels (?seed= debugging) */
 .level-seed {
   flex-basis: 100%;

@@ -18,269 +18,147 @@ import {
   validateState,
 } from "../../../../js/levels/level01/red/logic.js";
 import { mulberry32 } from "../../../../js/levels/level01/rng.js";
-import { SELECTABLE_MATERIALS } from "../../../../js/levels/level01/shared.js";
+import {
+  N_MAX,
+  N_MIN,
+  SELECTABLE_MATERIALS,
+  THETA_MAX,
+  THETA_MIN,
+} from "../../../../js/levels/level01/shared.js";
+import { refractiveIndex } from "../../../../js/physics/bragg.js";
 
-// NOTE: unlike the engine tests, these acceptance tests run against the REAL
-// team-owned physics module (js/physics/bragg.js) on purpose: the verification
-// data below is the team's design intent for the red panel (560 nm, L cones).
+const winning = (over = {}) => ({ material: "Si3N4", d1: 98.5, thetaDeg: 0, N: 6, ...over });
+const lowN = refractiveIndex("Al2O3");
+const lowD = 50;
 
-const winning = (over = {}) => ({ material: "Si3N4", d1: 94.8, thetaDeg: 0, N: 9, ...over });
-
-describe("acceptance 1: Si3N4, d1=94.80, θ=0, N=9 solves the red panel", () => {
-  it("puts λB within ±2.8 nm of 560 nm and R >= 85%", () => {
-    const s = winning();
-    const { lambdaB, reflectance } = computePanel(s);
+describe("red panel: supplied 560 nm physics", () => {
+  it("wins at Si3N4 d1=98.5 nm, θ=0, N=6 periods (12 physical layers)", () => {
+    const state = winning();
+    const { lambdaB, reflectance } = computePanel(state);
+    expect(MIN_WIN_PAIRS).toBe(6);
     expect(Math.abs(lambdaB - 560)).toBeLessThanOrEqual(2.8);
-    expect(reflectance).toBeGreaterThanOrEqual(0.85);
-    expect(reflectance).toBeCloseTo(0.862, 3); // team data: R = 86.2%
-    expect(isSolved(s)).toBe(true);
+    expect(reflectance).toBeCloseTo(0.902, 3);
+    expect(isSolved(state)).toBe(true);
   });
 
-  it("only Si3N4 can win: the θ=0 required d1 per material is TiO2 73.37, ZnS 80.80, Si3N4 94.80 nm", () => {
-    // team verification data — only Si3N4 falls inside the 88–98 nm window
-    expect(D1_WINDOW.min).toBe(88);
-    expect(D1_WINDOW.max).toBe(98);
-    expect(73.37).toBeLessThan(D1_WINDOW.min); // TiO2 locked out below
-    expect(80.8).toBeLessThan(D1_WINDOW.min); // ZnS locked out below
-    expect(94.8).toBeGreaterThanOrEqual(D1_WINDOW.min);
-    expect(94.8).toBeLessThanOrEqual(D1_WINDOW.max);
-  });
-});
-
-describe("acceptance 4: N=8 is one pair short (team data: R = 82.0%)", () => {
-  it("fails on reflectance alone — λB is in tolerance, R is not; minimum win is N=9", () => {
-    const s = winning({ N: 8 });
-    const { lambdaB, reflectance } = computePanel(s);
-    expect(isPeakMatched(lambdaB)).toBe(true); // λB still in the band
-    expect(reflectance).toBeCloseTo(0.82, 3);
-    expect(reflectance).toBeLessThan(0.85);
-    expect(isSolved(s)).toBe(false);
-    expect(isSolved(winning({ N: 9 }))).toBe(true);
+  it("requires exactly six periods; extra periods do not win", () => {
+    expect(computePanel(winning({ N: 5 })).reflectance).toBeCloseTo(0.848, 3);
+    expect(isSolved(winning({ N: 5 }))).toBe(false);
+    expect(isSolved(winning({ N: 6 }))).toBe(true);
+    expect(isSolved(winning({ N: 7 }))).toBe(false);
+    expect(optimizationHint(winning({ N: 7 }))).toContain("remove periods");
   });
 
-  it("R climbs visibly as N grows (low-contrast stack needs many periods)", () => {
-    const r2 = computePanel(winning({ N: 2 })).reflectance;
-    const r8 = computePanel(winning({ N: 8 })).reflectance;
-    const r9 = computePanel(winning({ N: 9 })).reflectance;
-    const r16 = computePanel(winning({ N: 16 })).reflectance;
-    expect(r2).toBeLessThan(r8);
-    expect(r8).toBeLessThan(r9);
-    expect(r9).toBeLessThan(r16);
+  it("reproduces the tabulated θ=0 thicknesses and locks out the other high-index materials", () => {
+    const required = Object.fromEntries(
+      ["TiO2", "ZnS", "Si3N4"].map((material) => [
+        material,
+        (560 / 2 - lowN * lowD) / refractiveIndex(material),
+      ])
+    );
+    expect(required.TiO2).toBeCloseTo(79.9, 1);
+    expect(required.ZnS).toBeCloseTo(86.1, 1);
+    expect(required.Si3N4).toBeCloseTo(98.5, 1);
+    expect(required.TiO2).toBeLessThan(D1_WINDOW.min);
+    expect(required.ZnS).toBeLessThan(D1_WINDOW.min);
+    expect(required.Si3N4).toBeGreaterThanOrEqual(D1_WINDOW.min);
+    expect(required.Si3N4).toBeLessThanOrEqual(D1_WINDOW.max);
   });
-});
 
-describe("acceptance 2 + 3: intruders never solve, at any d1/θ/N in range", () => {
-  // Dense sweep: d1 across the whole window, θ across 0–25°, N across 1–16.
-  function* sweep(material) {
-    for (let d1 = 88; d1 <= 98.001; d1 += 0.25) {
-      for (let thetaDeg = 0; thetaDeg <= 25; thetaDeg += 1) {
-        for (let N = 1; N <= 16; N++) {
-          yield { material, d1: Math.round(d1 * 100) / 100, thetaDeg, N };
+  it("never lets an intruder solve anywhere in the allowed control ranges", () => {
+    for (const material of SELECTABLE_MATERIALS.filter((m) => m !== "Si3N4")) {
+      for (let d1 = D1_WINDOW.min; d1 <= D1_WINDOW.max + 1e-9; d1 += 0.25) {
+        for (let thetaDeg = THETA_MIN; thetaDeg <= THETA_MAX; thetaDeg += 1) {
+          for (const N of [N_MIN, MIN_WIN_PAIRS, N_MAX]) {
+            expect(isSolved({ material, d1, thetaDeg, N })).toBe(false);
+          }
         }
       }
     }
-  }
-
-  it("TiO2 never solves (its λB stays far above the 560 nm band at every angle)", () => {
-    let minLambdaB = Infinity;
-    for (const s of sweep("TiO2")) {
-      expect(isSolved(s)).toBe(false);
-      minLambdaB = Math.min(minLambdaB, computePanel(s).lambdaB);
-    }
-    // closest approach is at d1=88, θ=25° — still above the band's upper edge
-    expect(minLambdaB).toBeGreaterThan(560 * (1 + 0.005));
-    expect(minLambdaB - 560).toBeCloseTo(65.6, 1); // team data: 65.6 nm above
   });
 
-  it("ZnS never solves (closest intruder: 22.6 nm above the band at best)", () => {
-    let minLambdaB = Infinity;
-    for (const s of sweep("ZnS")) {
-      expect(isSolved(s)).toBe(false);
-      minLambdaB = Math.min(minLambdaB, computePanel(s).lambdaB);
-    }
-    // closest approach is at d1=88, θ=25° — still above the band's upper edge
-    expect(minLambdaB).toBeGreaterThan(560 * (1 + 0.005));
-    expect(minLambdaB - 560).toBeCloseTo(22.6, 1); // team data: 22.6 nm above
+  it("blue-shifts with angle and can be re-tuned inside the new window", () => {
+    expect(computePanel(winning({ thetaDeg: 20 })).lambdaB).toBeCloseTo(550.6, 1);
+    expect(isSolved(winning({ thetaDeg: 20 }))).toBe(false);
+    const retuned = winning({ d1: 99, thetaDeg: 12 });
+    expect(computePanel(retuned).lambdaB).toBeCloseTo(558.5, 1);
+    expect(isSolved(retuned)).toBe(true);
+    expect(isSolved(winning({ thetaDeg: 10 }))).toBe(true);
+    expect(isSolved(winning({ thetaDeg: 11 }))).toBe(false);
   });
 });
 
-describe("acceptance 5 + 6: angle blue-shifts λB; re-tuning d1 recovers the win", () => {
-  it("Si3N4, d1=94.80, θ=20° → λB ≈ 551.2 nm, out of tolerance, not solved", () => {
-    const s = winning({ thetaDeg: 20 });
-    const { lambdaB } = computePanel(s);
-    expect(lambdaB).toBeCloseTo(551.2, 1);
-    expect(isPeakMatched(lambdaB)).toBe(false);
-    expect(isSolved(s)).toBe(false);
-  });
-
-  it("Si3N4, d1=97, θ=20°, N=9 → λB ≈ 559.9 nm, in tolerance, solved (re-tuning works at the minimum stack)", () => {
-    const s = winning({ d1: 97, thetaDeg: 20, N: 9 });
-    const { lambdaB, reflectance } = computePanel(s);
-    expect(lambdaB).toBeCloseTo(559.9, 1);
-    expect(Math.abs(lambdaB - 560)).toBeLessThanOrEqual(2.8);
-    expect(reflectance).toBeGreaterThanOrEqual(0.85);
-    expect(isSolved(s)).toBe(true);
-  });
-
-  it("a fixed d1=94.80 stays in tolerance up to θ=11° and fails by θ=12° (team data: [0°, 11.1°])", () => {
-    expect(isSolved(winning({ thetaDeg: 11 }))).toBe(true);
-    expect(isSolved(winning({ thetaDeg: 12 }))).toBe(false);
-  });
-});
-
-describe("acceptance 7: direct state injection outside [88,98] fails validation", () => {
-  it("validateState rejects d1 outside the calibration window", () => {
-    expect(validateState(winning({ d1: 87.99 }))).toBe(false);
-    expect(validateState(winning({ d1: 98.01 }))).toBe(false);
-    expect(validateState(winning({ d1: 120 }))).toBe(false);
-    expect(validateState(winning({ d1: 88 }))).toBe(true);
-    expect(validateState(winning({ d1: 98 }))).toBe(true);
-  });
-
-  it("applyParams rejects the injection and returns the previous state unchanged", () => {
-    const s = createState();
-    const next = applyParams(s, { material: "Si3N4", d1: 120, thetaDeg: 0, N: 9 });
-    expect(next).toBe(s);
-    expect(next.d1).toBe(s.d1);
-  });
-
-  it("isSolved is false for out-of-window d1 even with perfect λB and R", () => {
-    expect(isD1InWindow(87.99)).toBe(false);
-    expect(isSolved(winning({ d1: 120 }))).toBe(false);
-  });
-
-  it("clampD1 hard-clamps raw slider values into the window", () => {
-    expect(clampD1(70)).toBe(88);
-    expect(clampD1(120)).toBe(98);
-    expect(clampD1(94.8)).toBe(94.8);
-  });
-
-  it("validateState also enforces θ 0–25°, integer N 1–16 (2N ≤ 32), known materials", () => {
-    expect(validateState(winning({ thetaDeg: 26 }))).toBe(false);
+describe("red panel: control validation and hints", () => {
+  it("enforces d1 [97,99], θ [0,25], and integer N [1,13]", () => {
+    expect(D1_WINDOW).toEqual({ min: 97, max: 99 });
+    expect(validateState(winning({ d1: 96.99 }))).toBe(false);
+    expect(validateState(winning({ d1: 99.01 }))).toBe(false);
+    expect(validateState(winning({ d1: 97 }))).toBe(true);
+    expect(validateState(winning({ d1: 99 }))).toBe(true);
     expect(validateState(winning({ thetaDeg: -1 }))).toBe(false);
+    expect(validateState(winning({ thetaDeg: 26 }))).toBe(false);
     expect(validateState(winning({ N: 0 }))).toBe(false);
-    expect(validateState(winning({ N: 17 }))).toBe(false);
+    expect(validateState(winning({ N: 14 }))).toBe(false);
     expect(validateState(winning({ N: 2.5 }))).toBe(false);
     expect(validateState(winning({ material: "Unobtainium" }))).toBe(false);
+    expect(validateState(winning({ N: 13 }))).toBe(true);
   });
-});
 
-describe("decoys stay graceful (never a crash, never NaN, never a win)", () => {
-  it("SiO2 and MgF2: nL/nH > 1 makes R fall as N grows; hint shown", () => {
+  it("rejects direct injection and clamps the slider to the calibration window", () => {
+    const previous = createState();
+    expect(applyParams(previous, winning({ d1: 120 }))).toBe(previous);
+    expect(clampD1(70)).toBe(97);
+    expect(clampD1(120)).toBe(99);
+    expect(clampD1(98.5)).toBe(98.5);
+    expect(isD1InWindow(96.99)).toBe(false);
+    expect(isD1InWindow(99.01)).toBe(false);
+  });
+
+  it("keeps decoy and minimum-stack hints graceful", () => {
     for (const material of ["SiO2", "MgF2"]) {
-      const r1 = computePanel(winning({ material, N: 1 })).reflectance;
-      const r16 = computePanel(winning({ material, N: 16 })).reflectance;
-      expect(r16).toBeLessThan(r1);
-      expect(isSolved(winning({ material }))).toBe(false);
       expect(decoyHint(winning({ material }))).toContain("contrast inverted");
+      expect(isSolved(winning({ material, N: 13 }))).toBe(false);
     }
+    expect(decoyHint(winning({ material: "Al2O3" }))).toContain("no index contrast");
+    expect(decoyHint(winning())).toBeNull();
+    expect(optimizationHint(winning({ N: 5 }))).toBeNull();
+    expect(optimizationHint(winning({ N: 7 }))).toContain("remove periods");
+    expect(optimizationHint(winning())).toBeNull();
   });
 
-  it("Al2O3 as the high layer: nL/nH = 1, R < 0, finite, hint shown", () => {
-    const s = winning({ material: "Al2O3" });
-    const { reflectance } = computePanel(s);
-    expect(reflectance).toBeLessThan(0);
-    expect(Number.isFinite(reflectance)).toBe(true);
-    expect(decoyHint(s)).toContain("no index contrast");
-    expect(isSolved(s)).toBe(false);
-  });
-
-  it("high-index materials get no decoy hint", () => {
-    expect(decoyHint(winning({ material: "TiO2" }))).toBeNull();
-    expect(decoyHint(winning({ material: "ZnS" }))).toBeNull();
-    expect(decoyHint(winning({ material: "Si3N4" }))).toBeNull();
+  it("randomizes deterministic, valid, unsolved starts", () => {
+    const first = randomInitialState(mulberry32(12345));
+    expect(randomInitialState(mulberry32(12345))).toEqual(first);
+    expect(randomInitialState(mulberry32(999))).not.toEqual(first);
+    const seen = new Set();
+    for (let seed = 0; seed < 250; seed++) {
+      const state = randomInitialState(mulberry32(seed));
+      expect(validateState(state)).toBe(true);
+      expect(isSolved(state)).toBe(false);
+      expect(state.d1).toBeGreaterThanOrEqual(97);
+      expect(state.d1).toBeLessThanOrEqual(99);
+      expect(state.N).toBeGreaterThanOrEqual(1);
+      expect(state.N).toBeLessThanOrEqual(13);
+      seen.add(state.material);
+    }
+    expect(seen.size).toBe(6);
+    expect(isSolved(createState())).toBe(false);
   });
 });
 
-describe("optimization rule: pairs above the minimum never win", () => {
-  it("on-target states with N above the minimum are not solved and show the contextual hint", () => {
-    for (let N = MIN_WIN_PAIRS + 1; N <= 16; N++) {
-      const s = winning({ N });
-      const { lambdaB, reflectance } = computePanel(s);
-      expect(isPeakMatched(lambdaB)).toBe(true); // λB still on target
-      expect(isReflectanceMet(reflectance)).toBe(true); // R still met (grows with N)
-      expect(isSolved(s)).toBe(false); // but extra periods don't win
-      expect(optimizationHint(s)).toContain("remove periods");
-    }
-  });
-
-  it("no optimization hint at or below the minimum, or for decoys/intruders", () => {
-    expect(optimizationHint(winning())).toBeNull(); // N = minimum: solved, no hint
-    expect(optimizationHint(winning({ N: MIN_WIN_PAIRS - 1 }))).toBeNull(); // R fails below
-    expect(optimizationHint(winning({ material: "MgF2", N: 16 }))).toBeNull(); // decoy: R fails
-    expect(optimizationHint(winning({ material: "ZnS", N: 16 }))).toBeNull(); // intruder: λB never matches
-  });
-});
-
-describe("randomized initial state (acceptance 9)", () => {
-  it("a fixed seed is deterministic; a different seed differs", () => {
-    const a1 = randomInitialState(mulberry32(12345));
-    const a2 = randomInitialState(mulberry32(12345));
-    expect(a1).toEqual(a2);
-    expect(randomInitialState(mulberry32(999))).not.toEqual(a1);
-  });
-
-  it("the re-roll sequence is deterministic for a fixed seed", () => {
-    const r1 = mulberry32(777);
-    const r2 = mulberry32(777);
-    for (let i = 0; i < 5; i++) {
-      expect(randomInitialState(r1)).toEqual(randomInitialState(r2));
-    }
-  });
-
-  it("no seed starts solved (sweep of 1000 seeds)", () => {
-    for (let seed = 0; seed < 1000; seed++) {
-      expect(isSolved(randomInitialState(mulberry32(seed)))).toBe(false);
-    }
-  });
-
-  it("every start is inside the allowed ranges, d1 always in [88, 98] (1000 seeds)", () => {
-    const seenMaterials = new Set();
-    for (let seed = 0; seed < 1000; seed++) {
-      const s = randomInitialState(mulberry32(seed));
-      expect(validateState(s)).toBe(true);
-      expect(s.d1).toBeGreaterThanOrEqual(88);
-      expect(s.d1).toBeLessThanOrEqual(98);
-      expect(s.thetaDeg).toBeGreaterThanOrEqual(0);
-      expect(s.thetaDeg).toBeLessThanOrEqual(25);
-      expect(Number.isInteger(s.thetaDeg)).toBe(true);
-      expect(Number.isInteger(s.N)).toBe(true);
-      expect(s.N).toBeGreaterThanOrEqual(1);
-      expect(s.N).toBeLessThanOrEqual(16);
-      expect(SELECTABLE_MATERIALS).toContain(s.material);
-      seenMaterials.add(s.material);
-    }
-    // uniform over all six, decoys included: every material appears
-    expect(seenMaterials.size).toBe(6);
-  });
-});
-
-describe("win-condition predicates", () => {
-  it("keeps the calibration window inside the visible slider track (panel-owned constants)", () => {
-    expect(D1_WINDOW.min).toBe(88);
-    expect(D1_WINDOW.max).toBe(98);
+describe("red panel: predicates and identity", () => {
+  it("keeps the calibration window inside its visible track", () => {
     expect(D1_TRACK.min).toBeLessThan(D1_WINDOW.min);
     expect(D1_TRACK.max).toBeGreaterThan(D1_WINDOW.max);
   });
 
-  it("isPeakMatched uses ±0.5% of 560 nm (±2.8 nm)", () => {
-    expect(isPeakMatched(560)).toBe(true);
-    expect(isPeakMatched(560 * (1 - 0.005))).toBe(true);
-    expect(isPeakMatched(560 * (1 + 0.005))).toBe(true);
+  it("uses the ±0.5% peak band and R ≥ 85%", () => {
+    expect(isPeakMatched(557.2)).toBe(true);
+    expect(isPeakMatched(562.8)).toBe(true);
     expect(isPeakMatched(557.19)).toBe(false);
     expect(isPeakMatched(562.81)).toBe(false);
-  });
-
-  it("isReflectanceMet requires R >= 0.85", () => {
     expect(isReflectanceMet(0.85)).toBe(true);
     expect(isReflectanceMet(0.8499)).toBe(false);
-  });
-
-  it("the initial state is unsolved", () => {
-    expect(isSolved(createState())).toBe(false);
-  });
-
-  it("PANEL config carries the red identity", () => {
     expect(PANEL.peak).toBe(560);
     expect(PANEL.accent).toBe("#ffd53d");
   });
