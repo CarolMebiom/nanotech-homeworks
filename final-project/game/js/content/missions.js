@@ -25,12 +25,16 @@ export const MISSIONS = [
     objective:
       "Clear all three stages before your injections run out. (1) SELF-ASSEMBLY: merge A+B and C+D pairs — goal AB 2/2, CD 2/2. (2) SPIN-VALVE ALIGNMENT: align parallel spins UP+UP and DOWN+DOWN (1 each) while the Skyrmion Hall drift curves your shots. (3) PHASE-MATCHED METASURFACE: pair +90° with -90° into 2 RESONANCE lenses at maximum drift. Aim against the orange drift vector; R resets a stage; COMPLETE MISSION unlocks when all three stages are cleared.",
   },
+  // Mission 03 draft wording below (team to finalize): the thermal lockout
+  // model from the level-03 physics report (GaN HEMT on diamond, TBR,
+  // runaway). Inline [n] citations mirror the report's reference list.
   {
     codename: "CORE SEVER",
     title: "Sever the Core",
-    phenomenon: "TBD // final chapters",
+    phenomenon: "GaN-on-diamond power electronics // thermal boundary resistance & runaway",
     brief:
-      "Its eyes are dark, its hands are bound, but one node remains: the core. Take it offline for good. (Reserved for the best phenomenon from the remaining classes.)",
-    objective: "To be defined once the level physics is chosen.",
+      "The last node is HELIOS's core — and the core runs on power. Its supply is a GaN HEMT on a diamond substrate: the channel dissipates I²R in a hotspot below a micron at the drain edge of the gate, and the heat escapes through the GaN layer, across the GaN/diamond interface — where a thermal boundary resistance (TBR) accounts for over half of the total thermal resistance [1][2] — and down through the diamond to the base plate. Because the channel resistance rises with temperature, more current means more heating means more resistance: a feedback loop that ends in thermal runaway past a critical current. You have the current source. Trip the transistor's own protection at 125 °C — a safety choice below the 150 °C limit [3] — and HELIOS powers down safely; push past the critical current and no steady state exists at all.",
+    objective:
+      "Dial the drain current with the slider and ENGAGE to commit. Win inside the window: the steady-state hotspot reaches the shutdown temperature (protection trips, HELIOS powers down safely) while the current stays below the critical current. Below the window HELIOS keeps running — dial higher; at or above the critical current no steady state exists and thermal runaway destroys the transistor (R resets). Watch the live telemetry and the cross-section gauge: the pointer must pass the green SHUTDOWN marker without running off the top of the scale.",
   },
 ];

@@ -497,3 +497,135 @@
   background: var(--bg);
   display: block;
 }
+
+/* level 03: thermal lockout — control panel + cross-section canvas. All
+   colors are tokens; the panel stacks above the canvas when narrow. */
+.l3-game {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.l3-panel {
+  flex: 1 1 260px;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--cyan);
+  background: rgba(5, 12, 22, 0.5);
+  padding: 12px;
+}
+
+.l3-tag,
+.l3-section {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  font-weight: bold;
+}
+
+.l3-tag {
+  color: var(--cyan);
+}
+
+.l3-section {
+  color: var(--green);
+  margin-top: 6px;
+}
+
+.l3-title {
+  color: var(--cyan);
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+
+.l3-text {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--dim);
+  margin: 0;
+}
+
+.l3-helios {
+  color: var(--orange);
+}
+
+.l3-equation {
+  background: var(--bg);
+  border-left: 3px solid var(--line);
+  color: var(--cyan);
+  font-weight: bold;
+  text-align: center;
+  padding: 5px;
+  font-size: 11px;
+}
+
+.l3-telemetry {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--green);
+  background: rgba(5, 12, 22, 0.7);
+  padding: 8px 10px;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.l3-stat {
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.l3-dim {
+  color: var(--dim);
+  font-size: 11px;
+}
+
+.l3-slider {
+  width: 100%;
+  accent-color: var(--cyan);
+}
+
+.l3-outcome {
+  display: none;
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.l3-outcome.show {
+  display: block;
+}
+
+.l3-outcome-running {
+  color: var(--ink);
+}
+
+.l3-outcome-shutdown {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.l3-outcome-runaway {
+  border-color: var(--orange);
+  color: var(--orange);
+}
+
+.l3-controls {
+  color: var(--dim);
+  font-size: 10px;
+  margin-top: 4px;
+}
+
+.l3-canvas {
+  flex: 1 1 380px;
+  max-width: 510px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  display: block;
+}

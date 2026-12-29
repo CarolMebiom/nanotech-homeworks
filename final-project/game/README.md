@@ -103,6 +103,39 @@ Known prototype game-feel (flagged for review, not bugs): no gravity — balls
 glide and slow only via bounce damping; locked (merged) products are
 pass-through; start blocks use `Math.random` (no seeded `?seed=` RNG yet).
 
+## Level 03: thermal lockout (two versions behind a flag)
+
+Mission 03 ("CORE SEVER") is a dial-and-engage tuning level: set the drain
+current with the slider, watch the live telemetry preview, and ENGAGE to
+commit. The steady-state hotspot temperature decides the outcome — below the
+shutdown current HELIOS keeps running, inside the window the protection trips
+a safe shutdown (win), at or above the critical current no steady state exists
+and thermal runaway destroys the transistor. COMPLETE MISSION unlocks on a
+safe shutdown; R resets after a failure or replays after a win.
+
+- `js/levels/level03/versions.js` — the `?level3=v1|v2` URL flag (pure parser;
+  missing/unknown values fall back to `v1`). Read each time the level mounts.
+- `js/levels/level03/index.js` — the container: dispatches to the selected
+  version module (`VERSIONS = { v1, v2: null }`); a version without a module
+  shows a placeholder panel. The team's second version plugs into `v2`.
+- `js/levels/level03/v1/config.js` — team-editable texts (panel, outcome
+  banners, canvas labels) + slider game data. No physics numbers here.
+- `js/levels/level03/v1/rules.js` — pure win-window rules + formatting.
+- `js/levels/level03/v1/hud.js` — control panel (pure `hudModel` + thin DOM).
+- `js/levels/level03/v1/index.js` — playable core: slider preview, ENGAGE
+  commit, status machine, canvas redraw on every state change.
+- `js/levels/level03/v1/render.js` — canvas cross-section (GaN → TBR interface
+  → diamond → base plate, hotspot glow at the gate's drain edge) + temperature
+  gauge with the protection-threshold marker.
+- `js/physics/level03.js` — **team-owned**: the thermal model (steady-state
+  solver, thresholds, Arrhenius lifetime ratio). Currently the TODO-PHYSICS
+  stub with placeholder values — manual play shows fake physics until the
+  team's model lands.
+
+Controls: slider sets the current, ENGAGE commits, R resets. Telemetry is a
+preview at the set current; the shutdown/critical currents stay hidden — the
+player finds the window from the readouts.
+
 ## Deployment (GitHub Pages)
 
 The game is plain static files and is deployed automatically to GitHub Pages from
