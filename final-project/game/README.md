@@ -127,10 +127,11 @@ safe shutdown; R resets after a failure or replays after a win.
 - `js/levels/level03/v1/render.js` — canvas cross-section (GaN → TBR interface
   → diamond → base plate, hotspot glow at the gate's drain edge) + temperature
   gauge with the protection-threshold marker.
-- `js/physics/level03.js` — **team-owned**: the thermal model (steady-state
-  solver, thresholds, Arrhenius lifetime ratio). Currently the TODO-PHYSICS
-  stub with placeholder values — manual play shows fake physics until the
-  team's model lands.
+- `js/physics/level03.js` — **team-owned**: the thermal model ported from the
+  level-03 report (parameter table, Rth eq. 2, steady-state solver for eq. 3
+  with runaway detection past κc, eq. 4 thresholds, eq. 5 Arrhenius lifetime
+  ratio). Validated against the report's comparison table in
+  `tests/physics/level03.test.js`.
 
 Controls: slider sets the current, ENGAGE commits, R resets. Telemetry is a
 preview at the set current; the shutdown/critical currents stay hidden — the
