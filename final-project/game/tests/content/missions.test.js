@@ -12,11 +12,12 @@ describe("MISSIONS content", () => {
     }
   });
 
-  it("mission 02 carries real draft content (no placeholder markers)", () => {
-    // Mission 03 intentionally remains TBD until its phenomenon is chosen;
-    // this guard covers the mission that ships with a playable level.
-    const m = MISSIONS[1];
-    const text = [m.codename, m.title, m.phenomenon, m.brief, m.objective].join(" ");
-    expect(text).not.toMatch(/pending|TBD|to be defined/i);
+  it("missions 02 and 03 carry real draft content (no placeholder markers)", () => {
+    // Both playable levels ship with draft wording; this guard catches a
+    // regression back to placeholder text.
+    for (const m of [MISSIONS[1], MISSIONS[2]]) {
+      const text = [m.codename, m.title, m.phenomenon, m.brief, m.objective].join(" ");
+      expect(text).not.toMatch(/pending|TBD|to be defined/i);
+    }
   });
 });
