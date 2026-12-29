@@ -645,3 +645,98 @@
   background: var(--bg);
   display: block;
 }
+
+/* level 03 v2: memristor crossbar — reuses the l3-* panel/canvas chrome;
+   l3v2-* covers the crossbar-specific controls and readouts. */
+.l3v2-panel {
+  max-width: 360px;
+}
+
+.l3v2-canvas {
+  flex: 1 1 420px;
+  max-width: 460px;
+  aspect-ratio: 1 / 1; /* 460×460 logical units; backing store scales by DPR */
+}
+
+.l3v2-stage {
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  color: var(--orange);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--orange);
+  padding: 5px 8px;
+}
+
+.l3v2-alarm {
+  color: var(--orange);
+}
+
+.l3v2-readpath {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.l3v2-sneak-low {
+  color: var(--green);
+}
+
+.l3v2-sneak-med {
+  color: var(--ink);
+}
+
+.l3v2-sneak-high {
+  color: var(--orange);
+}
+
+.l3v2-gridcontrols {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.l3v2-controllabel {
+  font-size: 11px;
+  color: var(--dim);
+}
+
+.l3v2-cellinput {
+  width: 52px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 2px 4px;
+}
+
+.l3v2-polarity {
+  align-self: flex-start;
+}
+
+.l3v2-pulse {
+  margin-top: 4px;
+}
+
+.l3v2-outcome-pulse {
+  color: var(--ink);
+}
+
+.l3v2-outcome-nowrite {
+  color: var(--dim);
+}
+
+.l3v2-outcome-alarm {
+  border-color: var(--orange);
+  color: var(--orange);
+}
+
+.l3v2-outcome-win {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.l3v2-outcome-lost {
+  border-color: var(--orange);
+  color: var(--orange);
+}
