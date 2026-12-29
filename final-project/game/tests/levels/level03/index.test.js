@@ -18,27 +18,28 @@ afterEach(() => {
 });
 
 describe("level03 container: version flag dispatch", () => {
-  it("shows the v1 placeholder by default (no flag, no module plugged in yet)", () => {
+  it("mounts the real v1 core by default (no flag)", () => {
     const ctx = setupDom();
     level03.start(ctx, "");
-    expect(ctx.container.textContent).toContain("VERSION V1");
+    expect(ctx.container.querySelector(".l3-panel")).toBeTruthy();
+    expect(ctx.container.textContent).not.toContain("NOT YET IMPLEMENTED");
     expect(ctx.complete.disabled).toBe(true);
   });
 
-  it("shows the v2 placeholder when ?level3=v2", () => {
+  it("shows the v2 placeholder when ?level3=v2 (no v2 module yet)", () => {
     const ctx = setupDom();
     level03.start(ctx, "?level3=v2");
     expect(ctx.container.textContent).toContain("VERSION V2");
     expect(ctx.complete.disabled).toBe(true);
   });
 
-  it("falls back to the v1 placeholder for unknown flag values", () => {
+  it("falls back to the v1 core for unknown flag values", () => {
     const ctx = setupDom();
     level03.start(ctx, "?level3=banana");
-    expect(ctx.container.textContent).toContain("VERSION V1");
+    expect(ctx.container.querySelector(".l3-panel")).toBeTruthy();
   });
 
-  it("dispatches to the selected version module when one is plugged in", () => {
+  it("dispatches to the selected version module when one is injected", () => {
     const ctx = setupDom();
     const v1 = fakeModule();
     const v2 = fakeModule();
@@ -54,6 +55,13 @@ describe("level03 container: version flag dispatch", () => {
     level03.start(ctx, "?level3=v1", { v1, v2: null });
     level03.stop();
     expect(v1.stop).toHaveBeenCalled();
+    expect(ctx.container.innerHTML).toBe("");
+  });
+
+  it("stop() after a real v1 mount also clears the container", () => {
+    const ctx = setupDom();
+    level03.start(ctx, "");
+    level03.stop();
     expect(ctx.container.innerHTML).toBe("");
   });
 
