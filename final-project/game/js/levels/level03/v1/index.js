@@ -2,13 +2,18 @@
 // wires the current slider + ENGAGE button to the pure rules (rules.js) and
 // the team-owned physics (js/physics/level03.js — stub until L3-04, mocked in
 // tests). The slider previews the steady state at the set current; ENGAGE
-// commits it and the rules map the outcome onto the win window. No canvas
-// yet — the renderer arrives in L3-03. Interface: { start(ctx), stop() },
-// ctx = { container, complete }.
+// commits it and the rules map the outcome onto the win window. The canvas
+// cross-section (render.js) redraws on every state change; panel styling
+// arrives in L3-03b. Interface: { start(ctx), stop() }, ctx = { container,
+// complete }.
 import { getThresholds, steadyState } from "../../../physics/level03.js";
-import { SLIDER } from "./config.js";
+import { CANVAS_TEXT, SLIDER } from "./config.js";
 import { buildHud, updateHud } from "./hud.js";
+import { drawScene } from "./render.js";
 import { evaluateOutcome, nextStatus } from "./rules.js";
+
+const CANVAS_W = 510;
+const CANVAS_H = 340;
 
 let active = null;
 
@@ -28,6 +33,11 @@ export default {
     const panel = document.createElement("div");
     panel.className = "l3-panel";
     root.appendChild(panel);
+    const canvas = document.createElement("canvas");
+    canvas.className = "l3-canvas";
+    canvas.width = CANVAS_W;
+    canvas.height = CANVAS_H;
+    root.appendChild(canvas);
     ctx.container.appendChild(root);
 
     const state = {
@@ -37,7 +47,20 @@ export default {
       outcome: null,
     };
 
-    const sync = () => updateHud(refs, { ...state, thresholds: getThresholds() });
+    const draw = () => {
+      const g = canvas.getContext("2d");
+      if (!g) return; // jsdom has no canvas backend; pure helpers are tested
+      drawScene(g, CANVAS_W, CANVAS_H, {
+        steady: state.steady,
+        thresholds: getThresholds(),
+        labels: CANVAS_TEXT,
+      });
+    };
+
+    const sync = () => {
+      updateHud(refs, { ...state, thresholds: getThresholds() });
+      draw();
+    };
 
     const reset = () => {
       state.current = SLIDER.start;

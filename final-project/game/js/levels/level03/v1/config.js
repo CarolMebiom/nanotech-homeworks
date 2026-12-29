@@ -43,3 +43,16 @@ export const OUTCOME_TEXT = {
     hint: "No steady state exists at this current. Press R to reset and retry.",
   },
 };
+
+// Canvas labels (render.js) — team-editable like all other text.
+export const CANVAS_TEXT = {
+  gate: "gate",
+  drain: "drain",
+  gan: "GaN layer",
+  tbr: "TBR interface",
+  diamond: "diamond substrate",
+  base: "base plate",
+  gauge: "hotspot Tj",
+  shutdown: "SHUTDOWN",
+  runaway: "RUNAWAY",
+};
