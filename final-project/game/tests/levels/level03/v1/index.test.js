@@ -71,6 +71,19 @@ describe("level03 v1 mount", () => {
     expect(canvas.width).toBe(510);
     expect(canvas.height).toBe(340);
   });
+
+  it("scales the canvas backing store for HiDPI displays (devicePixelRatio)", () => {
+    const ctx = setupDom();
+    Object.defineProperty(window, "devicePixelRatio", { value: 2, configurable: true });
+    try {
+      v1.start(ctx);
+      const canvas = ctx.container.querySelector(".l3-canvas");
+      expect(canvas.width).toBe(1020);
+      expect(canvas.height).toBe(680);
+    } finally {
+      Object.defineProperty(window, "devicePixelRatio", { value: 1, configurable: true });
+    }
+  });
 });
 
 describe("level03 v1 dial + engage", () => {

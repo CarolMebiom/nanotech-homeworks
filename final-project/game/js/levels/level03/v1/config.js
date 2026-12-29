@@ -15,7 +15,7 @@ export const TEXT = {
   objectiveSection: "OUR OBJECTIVE",
   objective:
     "Dial in the drain current and ENGAGE. Below the shutdown current HELIOS keeps running; at or above the critical current the transistor runs away and is destroyed. Win inside the window: the hotspot reaches the shutdown temperature while the current stays below critical.",
-  equation: "Tj = Tb + Rth·P   P = I²·R(T)   R(T) = R0·(T/T0)^α",
+  equation: "Tj = Tb + Rth·P\nP = I²·R(T)\nR(T) = R0·(T/T0)^α",
   statusSection: "HELIOS STATUS",
   status: '"Push it. I dare you." — HELIOS, confident in its cooling',
   telemetryTag: "// THERMAL TELEMETRY — PREVIEW AT SET CURRENT",

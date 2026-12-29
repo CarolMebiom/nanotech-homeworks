@@ -3,6 +3,7 @@ import { CANVAS_TEXT } from "../../../../js/levels/level03/v1/config.js";
 import {
   GAUGE_SPAN_K,
   drawGauge,
+  drawHeatFlow,
   drawHotspot,
   drawScene,
   drawStack,
@@ -28,6 +29,7 @@ function fakeCtx() {
     fill: vi.fn(),
     fillText: vi.fn(),
     createRadialGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+    createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
     fillStyle: "",
     strokeStyle: "",
     lineWidth: 0,
@@ -92,7 +94,8 @@ describe("drawStack", () => {
     const ctx = fakeCtx();
     drawStack(ctx, W, layerGeometry(W, H), CANVAS_TEXT);
     expect(ctx.fillRect).toHaveBeenCalledTimes(6); // 4 bands + 2 contacts
-    expect(ctx.strokeRect).toHaveBeenCalledTimes(4); // bands only
+    expect(ctx.strokeRect).toHaveBeenCalledTimes(6); // bands + contacts
+    expect(ctx.createLinearGradient).toHaveBeenCalledTimes(6); // gradient fills
     const texts = ctx.fillText.mock.calls.map((c) => c[0]);
     for (const key of ["gan", "tbr", "diamond", "base", "gate", "drain"]) {
       expect(texts).toContain(CANVAS_TEXT[key]);
@@ -113,7 +116,20 @@ describe("drawHotspot", () => {
       0,
       Math.PI * 2
     );
-    expect(ctx.fill).toHaveBeenCalledTimes(1);
+    expect(ctx.fill).toHaveBeenCalledTimes(2); // glow + white-hot core
+  });
+});
+
+describe("drawHeatFlow", () => {
+  it("draws chevrons below the hotspot, stronger at higher temperature", () => {
+    const ctx = fakeCtx();
+    const g = layerGeometry(W, H);
+    drawHeatFlow(ctx, g, 1);
+    expect(ctx.stroke).toHaveBeenCalledTimes(4); // one chevron per flow step
+    expect(ctx.strokeStyle).toContain("255, 138, 61");
+    const cold = fakeCtx();
+    drawHeatFlow(cold, g, 0);
+    expect(cold.strokeStyle).not.toBe(ctx.strokeStyle); // opacity scales with n
   });
 });
 
@@ -125,6 +141,8 @@ describe("drawGauge", () => {
     const texts = ctx.fillText.mock.calls.map((c) => c[0]);
     expect(texts).toContain(CANVAS_TEXT.shutdown + " 125.0 °C");
     expect(texts).toContain("125.0 °C"); // pointer label at the same temperature
+    expect(texts).toContain("25.0 °C"); // window lower bound (TShutdown − span)
+    expect(texts).toContain("225.0 °C"); // window upper bound (TShutdown + span)
     expect(ctx.moveTo).toHaveBeenCalledWith(g.gauge.x + g.gauge.w / 2, g.gauge.y - 4);
   });
 
