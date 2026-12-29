@@ -48,8 +48,18 @@ export default {
     };
 
     const draw = () => {
+      // HiDPI: size the backing store by devicePixelRatio so the canvas stays
+      // crisp on retina displays; drawing stays in logical CANVAS_W×H units.
+      const dpr = window.devicePixelRatio || 1;
+      const bw = Math.round(CANVAS_W * dpr);
+      const bh = Math.round(CANVAS_H * dpr);
+      if (canvas.width !== bw || canvas.height !== bh) {
+        canvas.width = bw; // resizing clears the bitmap; we redraw fully below
+        canvas.height = bh;
+      }
       const g = canvas.getContext("2d");
       if (!g) return; // jsdom has no canvas backend; pure helpers are tested
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
       drawScene(g, CANVAS_W, CANVAS_H, {
         steady: state.steady,
         thresholds: getThresholds(),

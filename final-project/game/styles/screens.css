@@ -562,6 +562,7 @@
   text-align: center;
   padding: 5px;
   font-size: 11px;
+  white-space: pre-line; /* multi-line equation text from config.js */
 }
 
 .l3-telemetry {
@@ -625,6 +626,9 @@
 .l3-canvas {
   flex: 1 1 380px;
   max-width: 510px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2; /* 510×340 logical units; backing store scales by DPR */
   border: 1px solid var(--line);
   background: var(--bg);
   display: block;
