@@ -25,6 +25,7 @@ export const TEXT = {
   powerLabel: "Dissipated P",
   resistanceLabel: "Channel R(T)",
   noSteadyState: "NO STEADY STATE",
+  shutdownRefLabel: "Protection trips at",
   controls: "Slider: set I · ENGAGE: commit · R: reset after a failure",
 };
 

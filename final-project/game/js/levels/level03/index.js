@@ -4,10 +4,12 @@
 // Registry-facing interface: { start(ctx), stop() }, ctx = { container,
 // complete } — the same contract as every level module.
 import { parseVersion } from "./versions.js";
+import v1 from "./v1/index.js";
 
-// Version modules plug in here as they are built: L3-02 plugs the playable
-// v1 core; the team's second version plugs v2 later. null = placeholder.
-const VERSIONS = { v1: null, v2: null };
+// Version modules plug in here as they are built: v1 is the playable Thermal
+// Lockout core (L3-02); the team's second version plugs v2 later. null =
+// placeholder.
+const VERSIONS = { v1, v2: null };
 
 let active = null;
 let mountedCtx = null;
