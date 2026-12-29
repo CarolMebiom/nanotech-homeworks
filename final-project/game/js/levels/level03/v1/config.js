@@ -7,7 +7,9 @@
 // temperatures, powers, resistances) is imported at runtime from the
 // team-owned js/physics/level03.js. Display strings may quote the model
 // (like level 02's equation lines); game logic may not recompute it.
-export const SLIDER = { min: 0, max: 1, step: 0.001, start: 0.5 }; // A — game feel, not physics
+// A — game feel, not physics. 0.1 mA steps so the readout can land exactly on
+// the shutdown temperature (at 1 mA steps the display jumps past it).
+export const SLIDER = { min: 0, max: 1, step: 0.0001, start: 0.5 };
 
 export const TEXT = {
   tag: "// THERMAL LOCKOUT // SAFETY CHECK",
