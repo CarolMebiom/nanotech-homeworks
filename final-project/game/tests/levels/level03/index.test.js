@@ -26,10 +26,11 @@ describe("level03 container: version flag dispatch", () => {
     expect(ctx.complete.disabled).toBe(true);
   });
 
-  it("shows the v2 placeholder when ?level3=v2 (no v2 module yet)", () => {
+  it("mounts the real v2 core when ?level3=v2", () => {
     const ctx = setupDom();
     level03.start(ctx, "?level3=v2");
-    expect(ctx.container.textContent).toContain("VERSION V2");
+    expect(ctx.container.querySelector(".l3v2-panel")).toBeTruthy();
+    expect(ctx.container.textContent).not.toContain("NOT YET IMPLEMENTED");
     expect(ctx.complete.disabled).toBe(true);
   });
 
