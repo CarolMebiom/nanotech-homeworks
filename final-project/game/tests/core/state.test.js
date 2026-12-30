@@ -16,6 +16,10 @@ describe("nextUnlocked (pure unlock rule)", () => {
     expect(nextUnlocked(1, 0)).toBe(2);
   });
 
+  it("completing mission 1 unlocks shared final node 2 (both 03A and 03B)", () => {
+    expect(nextUnlocked(2, 1)).toBe(3);
+  });
+
   it("never exceeds the mission count", () => {
     expect(nextUnlocked(2, 2)).toBe(3);
   });
@@ -31,13 +35,17 @@ describe("state with working localStorage", () => {
     resetProgress();
   });
 
-  it("starts with only mission 0 unlocked", () => {
+  it("starts with only mission 0 unlocked and no final variant completed", () => {
     expect(isUnlocked(0)).toBe(true);
     expect(isUnlocked(1)).toBe(false);
     expect(isUnlocked(2)).toBe(false);
+    expect(getProgress().level3).toEqual({
+      completed: { "03A": false, "03B": false },
+      lastEnding: null,
+    });
   });
 
-  it("completeMission marks complete and unlocks the next mission", () => {
+  it("completeMission marks a regular mission complete and unlocks the next", () => {
     completeMission(0);
     expect(getProgress().completed[0]).toBe(true);
     expect(isUnlocked(1)).toBe(true);
@@ -51,20 +59,82 @@ describe("state with working localStorage", () => {
     expect(saved.unlocked).toBe(2);
   });
 
+  it("completing 03A completes shared node 03 but leaves 03B ready", () => {
+    completeMission(0);
+    completeMission(1);
+    completeMission(2, { variant: "03A", ending: "sleep" });
+    const p = getProgress();
+    expect(p.completed[2]).toBe(true);
+    expect(p.unlocked).toBe(3);
+    expect(p.level3.completed).toEqual({ "03A": true, "03B": false });
+    expect(p.level3.lastEnding).toBe("sleep");
+    expect(missionStatus(p, 2, "03A")).toEqual({ label: "COMPLETE", cls: "green" });
+    expect(missionStatus(p, 2, "03B")).toEqual({ label: "READY", cls: "orange" });
+  });
+
+  it("completing 03B alone also completes the game and leaves 03A ready", () => {
+    completeMission(1);
+    completeMission(2, { variant: "03B", ending: "erasure" });
+    const p = getProgress();
+    expect(p.completed[2]).toBe(true);
+    expect(p.level3.completed).toEqual({ "03A": false, "03B": true });
+    expect(p.level3.lastEnding).toBe("erasure");
+    expect(missionStatus(p, 2, "03A")).toEqual({ label: "READY", cls: "orange" });
+    expect(missionStatus(p, 2, "03B")).toEqual({ label: "COMPLETE", cls: "green" });
+  });
+
+  it("tracks both final paths and remembers the latest ending after reload", () => {
+    completeMission(2, { variant: "03A", ending: "sleep" });
+    completeMission(2, { variant: "03B", ending: "erasure" });
+    loadProgress();
+    expect(getProgress().level3).toEqual({
+      completed: { "03A": true, "03B": true },
+      lastEnding: "erasure",
+    });
+    expect(getProgress().completed[2]).toBe(true);
+  });
+
   it("loadProgress reads back what was saved", () => {
     localStorage.setItem(
       "nanoKillSwitch.progress",
-      JSON.stringify({ unlocked: 3, completed: [true, true, false] })
+      JSON.stringify({
+        unlocked: 3,
+        completed: [true, true, false],
+        level3: { completed: { "03A": true, "03B": false }, lastEnding: "sleep" },
+      })
     );
     loadProgress();
     expect(getProgress().completed[0]).toBe(true);
     expect(getProgress().unlocked).toBe(3);
+    expect(getProgress().level3.lastEnding).toBe("sleep");
     saveProgress();
     expect(JSON.parse(localStorage.getItem("nanoKillSwitch.progress")).unlocked).toBe(3);
   });
 
+  it("migrates a legacy final completion without inventing a variant outcome", () => {
+    localStorage.setItem(
+      "nanoKillSwitch.progress",
+      JSON.stringify({ unlocked: 3, completed: [true, true, true] })
+    );
+    loadProgress();
+    const p = getProgress();
+    expect(p.completed[2]).toBe(true);
+    expect(p.level3).toEqual({
+      completed: { "03A": false, "03B": false },
+      lastEnding: null,
+    });
+    expect(missionStatus(p, 2, "03A")).toEqual({ label: "READY", cls: "orange" });
+    expect(missionStatus(p, 2, "03B")).toEqual({ label: "READY", cls: "orange" });
+  });
+
   it("loadProgress keeps defaults when nothing is saved", () => {
     loadProgress();
+    expect(getProgress()).toEqual(defaultProgress());
+  });
+
+  it("resetProgress clears shared and per-variant completion", () => {
+    completeMission(2, { variant: "03B", ending: "erasure" });
+    resetProgress();
     expect(getProgress()).toEqual(defaultProgress());
   });
 });
@@ -91,6 +161,11 @@ describe("state with broken localStorage (in-memory fallback)", () => {
     expect(isUnlocked(1)).toBe(true);
   });
 
+  it("final variant progress also stays in memory", () => {
+    expect(() => completeMission(2, { variant: "03B", ending: "erasure" })).not.toThrow();
+    expect(getProgress().level3.lastEnding).toBe("erasure");
+  });
+
   it("resetProgress restores defaults", () => {
     completeMission(0);
     resetProgress();
@@ -109,7 +184,8 @@ describe("missionStatus transitions", () => {
     const p = getProgress();
     expect(missionStatus(p, 0)).toEqual({ label: "READY", cls: "orange" });
     expect(missionStatus(p, 1)).toEqual({ label: "LOCKED", cls: "purple" });
-    expect(missionStatus(p, 2)).toEqual({ label: "LOCKED", cls: "purple" });
+    expect(missionStatus(p, 2, "03A")).toEqual({ label: "LOCKED", cls: "purple" });
+    expect(missionStatus(p, 2, "03B")).toEqual({ label: "LOCKED", cls: "purple" });
   });
 
   it("completing mission 0: it becomes COMPLETE and mission 1 becomes READY", () => {
@@ -117,10 +193,10 @@ describe("missionStatus transitions", () => {
     const p = getProgress();
     expect(missionStatus(p, 0)).toEqual({ label: "COMPLETE", cls: "green" });
     expect(missionStatus(p, 1)).toEqual({ label: "READY", cls: "orange" });
-    expect(missionStatus(p, 2)).toEqual({ label: "LOCKED", cls: "purple" });
+    expect(missionStatus(p, 2, "03A")).toEqual({ label: "LOCKED", cls: "purple" });
   });
 
-  it("completing all missions: everything COMPLETE", () => {
+  it("completing all parent nodes: generic node statuses are COMPLETE", () => {
     completeMission(0);
     completeMission(1);
     completeMission(2);

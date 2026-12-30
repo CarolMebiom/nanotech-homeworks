@@ -1,6 +1,5 @@
-// Level 03 v2 "Memristor Core Override" config: team-editable text + game-feel
-// data. DRAFT wording — the team finalizes story text here without touching
-// engine code (same convention as js/content/missions.js).
+// Level 03B "Memristor Core Override" config (implementation folder: v2):
+// team-editable text + game-feel data. Story wording stays out of engine code.
 //
 // Physics boundary (hard rule): NO formulas and NO numeric physics
 // coefficients in this file. Every physical quantity (resistances, mobility,
@@ -39,43 +38,46 @@ export const GAME = {
 };
 
 export const TEXT = {
-  tag: "// MEMRISTOR CORE OVERRIDE // SYNAPTIC WEIGHT",
+  tag: "// 03B // MEMRISTOR CORE OVERRIDE",
   title: "6×6 Memristor Crossbar",
+  quickObjective:
+    "Drive |W| to ≤ 5 µS · alternate G⁺ ↓ / G⁻ ↑ · keep total within 14% · 3 alarms lose",
+  helpLabel: "FIELD NOTES / FULL RULES",
   objectiveSection: "OUR OBJECTIVE",
   objective:
     "HELIOS's claim to the factory survives as one synaptic weight, stored as the difference between two memristor conductances: W = G⁺ − G⁻, currently 60 µS. Rewrite it to |W| ≤ 5 µS without tripping the integrity monitor: lower G⁺ and raise G⁻ in alternation so the weight falls while the total G⁺ + G⁻ stays within 14% of its start value. Three traps wake up as the weight falls — the integrity monitor (a per-pulse total change above 14% raises an alarm; three alarms lose the run), half-select (above 2.0 V the whole row and column see V/2 and get rewritten too), and sneak paths (reads collect current through neighbouring cells, so pick a clean read path).",
   equation: "R(x) = Ron·x + Roff·(1 − x)\ndx/dt = (μv·Ron/D²)·i(t)\nW = G⁺ − G⁻",
   statusSection: "HELIOS STATUS",
   status: '"You cannot erase what you cannot see." — HELIOS, watching the total conductance',
-  telemetryTag: "// WEIGHT TELEMETRY",
+  telemetryTag: "// TELEMETRY",
   directNote: "direct read",
-  measuredNote: "sneak-affected read — pick a clean path",
-  plusLabel: "G⁺ (target)",
-  minusLabel: "G⁻ (target)",
+  measuredNote: "sneak-affected read",
+  plusLabel: "G⁺ target",
+  minusLabel: "G⁻ target",
   weightLabel: "Weight W",
   totalLabel: "Total G⁺+G⁻",
   alarmsLabel: "Integrity alarms",
   stageLabel: "TRAP",
   stageNames: {
-    1: "1/3 — INTEGRITY MONITOR",
-    2: "2/3 — + HALF-SELECT (V > 2.0 V rewrites neighbours)",
-    3: "3/3 — + SNEAK PATHS (reads collect neighbour current)",
+    1: "1/3 · INTEGRITY MONITOR",
+    2: "2/3 · + HALF-SELECT",
+    3: "3/3 · + SNEAK PATHS",
   },
   stageUpNote: "NEW TRAP AWAKE",
   sneakLabel: "sneak",
-  readPathLabel: "Read path",
+  readPathLabel: "Read",
   rowPathLabel: "ROW",
   colPathLabel: "COLUMN",
   rowLabel: "Row",
   colLabel: "Column",
-  voltageLabel: "Pulse voltage",
-  widthLabel: "Pulse width",
+  voltageLabel: "Voltage",
+  widthLabel: "Width",
   polarityRaise: "+ raise G",
   polarityLower: "− lower G",
   pulseLabel: "PULSE",
   pulseHintWeight: "W",
   pulseHintTotal: "total",
-  controls: "Click a cell or set row/column · set V, polarity, width · PULSE: apply · R: reset",
+  controls: "Click cell · set pulse · R: reset",
 };
 
 export const OUTCOME_TEXT = {
@@ -92,7 +94,7 @@ export const OUTCOME_TEXT = {
   },
   win: {
     title: "WEIGHT SEVERED — |W| ≤ 5 µS",
-    hint: "The synaptic weight is zero and the total stayed inside the integrity band. HELIOS's claim is erased — COMPLETE MISSION unlocked.",
+    hint: "The synaptic weight is severed and the total stayed inside the integrity band. COMPLETE MISSION unlocked.",
   },
   lost: {
     title: "HELIOS LOCKED THE CORE",
@@ -100,10 +102,10 @@ export const OUTCOME_TEXT = {
   },
 };
 
-// Canvas labels (render.js) — team-editable like all other text.
+// Canvas labels (render.js) — ASCII signs stay legible at small canvas sizes.
 export const CANVAS_TEXT = {
-  plus: "G⁺",
-  minus: "G⁻",
+  plus: "G+",
+  minus: "G-",
   lowG: "low G",
   highG: "high G",
   halfSelect: "V/2 half-select",

@@ -1,4 +1,4 @@
-// Level 03 v1 "Thermal Lockout" config: team-editable text + game-feel data.
+// Level 03A "Thermal Lockout" config (implementation folder: v1): team-editable text + game-feel data.
 // DRAFT wording — the team finalizes story text here without touching engine
 // code (same convention as js/content/missions.js).
 //
@@ -12,11 +12,11 @@
 export const SLIDER = { min: 0, max: 1, step: 0.0001, start: 0.5 };
 
 export const TEXT = {
-  tag: "// THERMAL LOCKOUT // SAFETY CHECK",
+  tag: "// 03A // THERMAL LOCKOUT // SAFETY CHECK",
   title: "GaN-on-Diamond Hotspot",
   objectiveSection: "OUR OBJECTIVE",
   objective:
-    "Dial in the drain current and ENGAGE. Below the shutdown current HELIOS keeps running; at or above the critical current the transistor runs away and is destroyed. Win inside the window: the hotspot reaches the shutdown temperature while the current stays below critical.",
+    "Dial in the drain current and ENGAGE. Below the shutdown current HELIOS keeps running; at or above the critical current the transistor runs away and is destroyed. Win inside the window: the hotspot reaches the shutdown temperature while the current stays below critical, forcing HELIOS into a protected sleep rather than erasing it.",
   equation: "Tj = Tb + Rth·P\nP = I²·R(T)\nR(T) = R0·(T/T0)^α",
   statusSection: "HELIOS STATUS",
   status: '"Push it. I dare you." — HELIOS, confident in its cooling',
@@ -38,7 +38,7 @@ export const OUTCOME_TEXT = {
   },
   shutdown: {
     title: "SAFE THERMAL SHUTDOWN",
-    hint: "Protection tripped at the shutdown temperature. Node severed — COMPLETE MISSION unlocked.",
+    hint: "Protection tripped and HELIOS entered protected sleep. COMPLETE MISSION unlocked; the AI was not erased.",
   },
   runaway: {
     title: "THERMAL RUNAWAY — TRANSISTOR DESTROYED",
