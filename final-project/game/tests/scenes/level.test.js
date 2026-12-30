@@ -9,6 +9,8 @@ import {
 } from "../../js/scenes/level.js";
 import { openBriefing } from "../../js/scenes/briefing.js";
 import { advance } from "../../js/scenes/cutscene.js";
+import "../../js/scenes/ending.js";
+import { ENDINGS } from "../../js/content/ending.js";
 import { getProgress, isUnlocked, resetProgress } from "../../js/core/state.js";
 import { LEVELS } from "../../js/levels/registry.js";
 
@@ -56,6 +58,14 @@ describe("openLevel", () => {
     expect(stop).toHaveBeenCalledTimes(1);
   });
 
+  it("passes 03B and its canonical header to the shared final container", () => {
+    const start = vi.fn();
+    LEVELS[2] = { start, stop: vi.fn() };
+    openLevel(2, "03B");
+    expect(document.getElementById("level-header").textContent).toBe("MISSION 03B // CORE ERASE");
+    expect(start.mock.calls[0][0].variant).toBe("03B");
+  });
+
   it("switching from play back to empty stops the active level", () => {
     const stop = vi.fn();
     LEVELS[0] = { start: vi.fn(), stop };
@@ -67,18 +77,20 @@ describe("openLevel", () => {
 });
 
 describe("epilogueKey (pure epilogue selection)", () => {
-  it("maps each mission to its after<N> cutscene", () => {
+  it("maps regular missions and each final variant to its own cutscene", () => {
     expect(epilogueKey(0)).toBe("after0");
     expect(epilogueKey(1)).toBe("after1");
-    expect(epilogueKey(2)).toBe("after2");
+    expect(epilogueKey(2, "03A")).toBe("after2A");
+    expect(epilogueKey(2, "03B")).toBe("after2B");
   });
 });
 
 describe("epilogueDestination (pure post-epilogue routing)", () => {
-  it("returns earlier missions to the hub and the final mission to the ending", () => {
-    expect(epilogueDestination(0, 3)).toBe("hub");
-    expect(epilogueDestination(1, 3)).toBe("hub");
-    expect(epilogueDestination(2, 3)).toBe("ending");
+  it("returns regular missions to the hub and either final path to an ending", () => {
+    expect(epilogueDestination(0)).toBe("hub");
+    expect(epilogueDestination(1)).toBe("hub");
+    expect(epilogueDestination(2, "03A")).toBe("ending");
+    expect(epilogueDestination(2, "03B")).toBe("ending");
   });
 });
 
@@ -100,6 +112,8 @@ describe("finishMission (COMPLETE MISSION flow)", () => {
       <span id="brief-header"></span><span id="brief-num"></span><span id="brief-tag"></span>
       <span id="brief-title"></span><span id="brief-text"></span><span id="brief-objective"></span>
       <span id="cut-header"></span><div id="cut-text"></div>
+      <span id="ending-header"></span><span id="ending-kicker"></span><span id="ending-title"></span>
+      <div id="ending-text"></div><div id="ending-footnote"></div>
     `;
   }
 
@@ -125,34 +139,44 @@ describe("finishMission (COMPLETE MISSION flow)", () => {
     expect(document.getElementById("cut-header").textContent).toBe(
       "EPILOGUE // MISSION 01 // BLIND OPTIC"
     );
-    // the epilogue content is the after0 cutscene (first line revealed on advance)
     advance();
     expect(document.getElementById("cut-text").textContent).toContain("sensor feed collapses");
     vi.useRealTimers();
   });
 
-  it("finishing the epilogue cutscene returns to the hub", () => {
+  it("finishing a regular epilogue cutscene returns to the hub", () => {
     finishMission();
-    for (let i = 0; i < 20; i++) advance(); // click through every line
+    for (let i = 0; i < 20; i++) advance();
     expect(document.getElementById("screen-hub").classList.contains("active")).toBe(true);
     vi.useRealTimers();
   });
 
-  it("completing the last mission keeps the unlock count capped", () => {
-    openBriefing(2);
+  it("03A completes shared node 03, caps unlocks, and opens the sleep ending", () => {
+    openBriefing(2, "03A");
     finishMission();
     expect(getProgress().completed[2]).toBe(true);
     expect(getProgress().unlocked).toBe(3);
-    expect(document.getElementById("cut-header").textContent).toContain("MISSION 03");
+    expect(getProgress().level3.completed).toEqual({ "03A": true, "03B": false });
+    expect(getProgress().level3.lastEnding).toBe("sleep");
+    expect(document.getElementById("cut-header").textContent).toContain("MISSION 03A");
+    for (let i = 0; i < 20; i++) advance();
+    expect(document.getElementById("screen-ending").classList.contains("active")).toBe(true);
+    expect(document.getElementById("ending-title").textContent).toBe(ENDINGS.sleep.title);
+    expect(document.getElementById("screen-hub").classList.contains("active")).toBe(false);
     vi.useRealTimers();
   });
 
-  it("finishing the final epilogue opens the ending panel instead of the hub", () => {
-    openBriefing(2);
+  it("03B independently completes node 03 and opens the erasure ending", () => {
+    openBriefing(2, "03B");
     finishMission();
-    for (let i = 0; i < 20; i++) advance(); // click through every line
+    expect(getProgress().completed[2]).toBe(true);
+    expect(getProgress().level3.completed).toEqual({ "03A": false, "03B": true });
+    expect(getProgress().level3.lastEnding).toBe("erasure");
+    expect(document.getElementById("cut-header").textContent).toContain("MISSION 03B");
+    for (let i = 0; i < 20; i++) advance();
     expect(document.getElementById("screen-ending").classList.contains("active")).toBe(true);
-    expect(document.getElementById("screen-hub").classList.contains("active")).toBe(false);
+    expect(document.getElementById("ending-title").textContent).toBe(ENDINGS.erasure.title);
+    expect(document.getElementById("ending-text").textContent).toContain("electric grid");
     vi.useRealTimers();
   });
 });

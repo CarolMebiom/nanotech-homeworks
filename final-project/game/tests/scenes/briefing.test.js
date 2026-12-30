@@ -1,10 +1,16 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { fillBriefing } from "../../js/scenes/briefing.js";
-import { MISSIONS } from "../../js/content/missions.js";
+import {
+  fillBriefing,
+  getCurrentMission,
+  getCurrentVariant,
+  openBriefing,
+} from "../../js/scenes/briefing.js";
+import { MISSIONS, missionVariant } from "../../js/content/missions.js";
 
 describe("fillBriefing", () => {
   beforeEach(() => {
     document.body.innerHTML = `
+      <div class="screen" id="screen-briefing"></div>
       <span id="brief-header"></span><span id="brief-num"></span><span id="brief-tag"></span>
       <h2 id="brief-title"></h2><div id="brief-text"></div><div id="brief-objective"></div>
     `;
@@ -24,9 +30,28 @@ describe("fillBriefing", () => {
     );
   });
 
-  it("fills mission 3 with its own config", () => {
+  it("defaults the final node to 03A for older callers", () => {
+    const m = missionVariant(MISSIONS[2], "03A");
     fillBriefing(2);
-    expect(document.getElementById("brief-num").textContent).toBe("03");
-    expect(document.getElementById("brief-title").textContent).toBe(MISSIONS[2].title);
+    expect(document.getElementById("brief-num").textContent).toBe("03A");
+    expect(document.getElementById("brief-title").textContent).toBe(m.title);
+    expect(document.getElementById("brief-tag").textContent).toContain("GaN");
+  });
+
+  it("fills 03B with its own memristor briefing", () => {
+    const m = missionVariant(MISSIONS[2], "03B");
+    fillBriefing(2, MISSIONS, "03B");
+    expect(document.getElementById("brief-num").textContent).toBe("03B");
+    expect(document.getElementById("brief-title").textContent).toBe(m.title);
+    expect(document.getElementById("brief-text").textContent).toBe(m.brief);
+    expect(document.getElementById("brief-tag").textContent).toContain("Memristor");
+  });
+
+  it("remembers the selected variant for level launch and completion", () => {
+    openBriefing(2, "03B");
+    expect(getCurrentMission()).toBe(2);
+    expect(getCurrentVariant()).toBe("03B");
+    expect(document.getElementById("screen-briefing").classList.contains("active")).toBe(true);
+    expect(document.getElementById("brief-num").textContent).toBe("03B");
   });
 });

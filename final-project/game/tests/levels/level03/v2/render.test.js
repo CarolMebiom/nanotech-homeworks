@@ -12,23 +12,39 @@ const H = 460;
 const N = GAME.gridN;
 
 function fakeCtx() {
-  return {
+  const operations = [];
+  const ctx = {
+    operations,
     clearRect: vi.fn(),
-    fillRect: vi.fn(),
-    strokeRect: vi.fn(),
+    fillRect: vi.fn((...args) => {
+      operations.push({ op: "fillRect", args, fillStyle: ctx.fillStyle });
+    }),
+    strokeRect: vi.fn((...args) => {
+      operations.push({ op: "strokeRect", args, strokeStyle: ctx.strokeStyle });
+    }),
     beginPath: vi.fn(),
     moveTo: vi.fn(),
     lineTo: vi.fn(),
     stroke: vi.fn(),
     fill: vi.fn(),
-    fillText: vi.fn(),
+    fillText: vi.fn((...args) => {
+      operations.push({
+        op: "fillText",
+        args,
+        fillStyle: ctx.fillStyle,
+        font: ctx.font,
+        textBaseline: ctx.textBaseline,
+      });
+    }),
     setLineDash: vi.fn(),
     fillStyle: "",
     strokeStyle: "",
     lineWidth: 0,
     font: "",
     textAlign: "",
+    textBaseline: "alphabetic",
   };
+  return ctx;
 }
 
 function sceneView(overrides = {}) {
@@ -117,12 +133,43 @@ describe("drawScene", () => {
     const ctx = fakeCtx();
     drawScene(ctx, W, H, sceneView());
     expect(ctx.clearRect).toHaveBeenCalledWith(0, 0, W, H);
-    // 36 cell fills + half-select tints (row 1 + column 1, target counted once)
-    expect(ctx.fillRect.mock.calls.length).toBeGreaterThanOrEqual(N * N);
+    // 36 cell fills, followed by half-select tints and two target badges.
+    expect(ctx.fillRect.mock.calls.length).toBeGreaterThanOrEqual(N * N + 2);
     const texts = ctx.fillText.mock.calls.map((c) => c[0]);
     expect(texts).toContain(CANVAS_TEXT.plus);
     expect(texts).toContain(CANVAS_TEXT.minus);
     expect(texts).toContain(CANVAS_TEXT.title);
+  });
+
+  it("places bold target labels on independent dark badges even at high conductance", () => {
+    const ctx = fakeCtx();
+    const view = sceneView();
+    view.gs[view.plus.row][view.plus.col] = view.gMax;
+    view.gs[view.minus.row][view.minus.col] = view.gMax;
+    drawScene(ctx, W, H, view);
+
+    const badges = ctx.operations.filter(
+      (op) => op.op === "fillRect" && op.fillStyle === "rgba(5, 11, 20, 0.94)"
+    );
+    expect(badges).toHaveLength(2);
+    for (const badge of badges) {
+      expect(badge.args[2]).toBe(44);
+      expect(badge.args[3]).toBe(22);
+    }
+    for (const label of [CANVAS_TEXT.plus, CANVAS_TEXT.minus]) {
+      const operation = ctx.operations.find((op) => op.op === "fillText" && op.args[0] === label);
+      expect(operation.font).toBe("bold 15px monospace");
+      expect(operation.textBaseline).toBe("middle");
+      expect(operation.fillStyle).not.toBe("rgba(5, 11, 20, 0.94)");
+    }
+  });
+
+  it("paints half-select tint after the opaque cell fills", () => {
+    const ctx = fakeCtx();
+    drawScene(ctx, W, H, sceneView());
+    const fills = ctx.operations.filter((op) => op.op === "fillRect");
+    expect(fills.slice(0, N * N).every((op) => op.fillStyle.startsWith("rgb("))).toBe(true);
+    expect(fills[N * N].fillStyle).toBe("rgba(255, 138, 61, 0.10)");
   });
 
   it("draws the dashed read path only from stage 3 on", () => {

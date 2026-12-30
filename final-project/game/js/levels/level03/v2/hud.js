@@ -1,10 +1,9 @@
-// Level 03 v2 HUD: the control panel — objective text, HELIOS status line,
-// trap stage line, weight telemetry (direct in stages 1–2, sneak-affected
-// with a read-path toggle in stage 3), cell selector, voltage/polarity/width
-// controls, PULSE button and outcome banner. Words come from config.js
-// (team-editable); physical quantities arrive from js/physics/level03v2.js
-// via the caller. hudModel() is pure and unit-tested; buildHud/updateHud are
-// the thin DOM layer. Styling: l3-* base classes + l3v2-* additions.
+// Level 03B HUD (implementation folder: v2): compact objective, collapsible
+// field notes, trap stage, two-column telemetry, cell selector, grouped pulse
+// controls and outcome banner. Words come from config.js (team-editable);
+// physical quantities arrive from js/physics/level03v2.js via the caller.
+// hudModel() is pure and unit-tested; buildHud/updateHud are the thin DOM
+// layer. Styling: l3-* base classes + l3v2-* additions.
 import { GAME, OUTCOME_TEXT, TEXT } from "./config.js";
 import { formatMicroS, formatVolt, formatWidth } from "./rules.js";
 
@@ -78,7 +77,7 @@ export function buildHud(panel, handlers) {
   };
   const refs = {
     stage: el("l3v2-stage"),
-    mode: el("l3-stat l3-dim"),
+    mode: el("l3-stat l3-dim l3v2-mode"),
     plus: el("l3-stat"),
     minus: el("l3-stat"),
     weight: el("l3-stat"),
@@ -141,7 +140,7 @@ export function buildHud(panel, handlers) {
   refs.pulse.textContent = TEXT.pulseLabel;
   refs.pulse.addEventListener("click", () => handlers.onPulse());
 
-  const telemetry = el("l3-telemetry");
+  const telemetry = el("l3-telemetry l3v2-telemetry");
   telemetry.append(
     el("l3-tag", TEXT.telemetryTag),
     refs.mode,
@@ -159,23 +158,40 @@ export function buildHud(panel, handlers) {
     el("l3v2-controllabel", TEXT.colLabel),
     refs.colInput
   );
-  panel.append(
-    el("l3-tag", TEXT.tag),
-    el("l3-title", TEXT.title),
+
+  // Long rules remain available without making the default panel tall.
+  const help = document.createElement("details");
+  help.className = "l3v2-help";
+  const summary = document.createElement("summary");
+  summary.textContent = TEXT.helpLabel;
+  help.append(
+    summary,
     el("l3-section", TEXT.objectiveSection),
     el("l3-text", TEXT.objective),
     el("l3-equation", TEXT.equation),
     el("l3-section", TEXT.statusSection),
-    el("l3-text l3-helios", TEXT.status),
+    el("l3-text l3-helios", TEXT.status)
+  );
+
+  const sliderControls = el("l3v2-slidergrid");
+  const voltageControl = el("l3v2-control");
+  voltageControl.append(refs.voltageLabel, refs.voltageSlider);
+  const widthControl = el("l3v2-control");
+  widthControl.append(refs.widthLabel, refs.widthSlider);
+  sliderControls.append(voltageControl, widthControl);
+  const actions = el("l3v2-actionrow");
+  actions.append(refs.polarityBtn, refs.pulse);
+
+  panel.append(
+    el("l3-tag", TEXT.tag),
+    el("l3-title", TEXT.title),
+    el("l3-text l3v2-quickobjective", TEXT.quickObjective),
+    help,
     refs.stage,
     telemetry,
     gridControls,
-    refs.voltageLabel,
-    refs.voltageSlider,
-    refs.polarityBtn,
-    refs.widthLabel,
-    refs.widthSlider,
-    refs.pulse,
+    sliderControls,
+    actions,
     refs.outcome,
     el("l3-controls", TEXT.controls)
   );

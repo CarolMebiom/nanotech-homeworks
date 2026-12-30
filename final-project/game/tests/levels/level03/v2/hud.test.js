@@ -148,6 +148,22 @@ describe("buildHud/updateHud (thin DOM layer)", () => {
     expect(refs.rowInput.max).toBe(String(GAME.gridN));
   });
 
+  it("keeps the default panel compact with closed field notes and grouped controls", () => {
+    const { panel, refs } = setup();
+    const help = panel.querySelector("details.l3v2-help");
+    expect(help).toBeTruthy();
+    expect(help.open).toBe(false);
+    expect(help.textContent).toContain(TEXT.helpLabel);
+    expect(help.textContent).toContain(TEXT.objective);
+    expect(help.textContent).toContain(TEXT.equation);
+    expect(help.textContent).toContain(TEXT.status);
+    expect(panel.querySelector(".l3v2-quickobjective").textContent).toBe(TEXT.quickObjective);
+    expect(panel.querySelectorAll(".l3v2-slidergrid .l3v2-control")).toHaveLength(2);
+    expect(panel.querySelector(".l3v2-actionrow").contains(refs.polarityBtn)).toBe(true);
+    expect(panel.querySelector(".l3v2-actionrow").contains(refs.pulse)).toBe(true);
+    expect(panel.querySelector(".l3v2-telemetry")).toBeTruthy();
+  });
+
   it("applies a fresh model on updateHud", () => {
     const { refs } = setup();
     updateHud(refs, view());

@@ -1,6 +1,7 @@
-// Level 03 v2 canvas renderer: the 6×6 memristor crossbar. Each cell is filled
-// by its conductance (dim = low G, bright = high G); the two target cells carry
-// G⁺/G⁻ labels and colored borders; the selected cell gets a white outline and
+// Level 03B canvas renderer (implementation folder: v2): the 6×6 memristor
+// crossbar. Each cell is filled by its conductance (dim = low G, bright = high
+// G); the two target cells carry high-contrast G+/G- badges and colored borders;
+// the selected cell gets a white outline and
 // its row/column a half-select tint; in stage 3 the active read path is drawn
 // as a dashed line through each target cell. Thin drawing code around pure
 // helpers (exported for tests); all state arrives as arguments, all text from
@@ -14,6 +15,7 @@ const PALETTE = {
   cyan: "#35e0ff",
   orange: "#ff8a3d",
   white: "#ffffff",
+  badge: "rgba(5, 11, 20, 0.94)",
   halfSelect: "rgba(255, 138, 61, 0.10)",
   readPath: "rgba(53, 224, 255, 0.55)",
 };
@@ -78,16 +80,6 @@ export function drawScene(ctx, width, height, view) {
   ctx.font = "10px monospace";
   ctx.textAlign = "left";
 
-  // Half-select preview: tint the selected cell's row and column (they would
-  // see V/2 on a pulse).
-  ctx.fillStyle = PALETTE.halfSelect;
-  for (const cell of [
-    ...lineCells(geom, view.sel.row, "row"),
-    ...lineCells(geom, view.sel.col, "col"),
-  ]) {
-    ctx.fillRect(cell.x, cell.y, cell.w, cell.h);
-  }
-
   // Cells.
   for (const cell of geom.cells) {
     ctx.fillStyle = conductanceColor(view.gs[cell.row][cell.col], view.gMin, view.gMax);
@@ -95,6 +87,16 @@ export function drawScene(ctx, width, height, view) {
     ctx.strokeStyle = PALETTE.line;
     ctx.lineWidth = 1;
     ctx.strokeRect(cell.x, cell.y, cell.w, cell.h);
+  }
+
+  // Half-select preview: tint after the opaque conductance fills so the
+  // selected row/column remains visible (they would see V/2 on a pulse).
+  ctx.fillStyle = PALETTE.halfSelect;
+  for (const cell of [
+    ...lineCells(geom, view.sel.row, "row"),
+    ...lineCells(geom, view.sel.col, "col"),
+  ]) {
+    ctx.fillRect(cell.x, cell.y, cell.w, cell.h);
   }
 
   // Stage 3: dashed read-path line through each target cell (row or column).
@@ -115,7 +117,8 @@ export function drawScene(ctx, width, height, view) {
     ctx.lineWidth = 1;
   }
 
-  // Target cell borders + labels.
+  // Target borders + independent dark badges. Label contrast no longer depends
+  // on the conductance fill, and ASCII signs remain clear at small sizes.
   for (const [target, color, label] of [
     [view.plus, PALETTE.cyan, view.labels.plus],
     [view.minus, PALETTE.orange, view.labels.minus],
@@ -123,13 +126,27 @@ export function drawScene(ctx, width, height, view) {
     const cell = geom.cells.find((c) => c.row === target.row && c.col === target.col);
     if (!cell) continue;
     ctx.strokeStyle = color;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2;
     ctx.strokeRect(cell.x, cell.y, cell.w, cell.h);
+
+    const badgeW = Math.min(44, cell.w - 10);
+    const badgeH = 22;
+    const badgeX = cell.x + (cell.w - badgeW) / 2;
+    const badgeY = cell.y + 6;
+    ctx.fillStyle = PALETTE.badge;
+    ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
+    ctx.strokeStyle = color;
     ctx.lineWidth = 1;
+    ctx.strokeRect(badgeX, badgeY, badgeW, badgeH);
     ctx.fillStyle = color;
+    ctx.font = "bold 15px monospace";
     ctx.textAlign = "center";
-    ctx.fillText(label, cell.x + cell.w / 2, cell.y + cell.h / 2 + 3);
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, cell.x + cell.w / 2, badgeY + badgeH / 2 + 1);
   }
+  ctx.font = "10px monospace";
+  ctx.textBaseline = "alphabetic";
+  ctx.lineWidth = 1;
 
   // Selected cell outline.
   const sel = geom.cells.find((c) => c.row === view.sel.row && c.col === view.sel.col);

@@ -1,15 +1,17 @@
-// Final panel: renders the config-driven resolution and wires its exit button.
-// The level flow decides when to show this scene; this module owns only the
-// ending screen's content and navigation.
-import { ENDING } from "../content/ending.js";
+// Final panel: renders the ending earned by 03A or 03B and wires its exit.
+import { DEFAULT_ENDING, ENDINGS } from "../content/ending.js";
 import { registerOnEnter, showScene } from "../core/scenes.js";
+import { getProgress } from "../core/state.js";
 
-export function renderEnding() {
-  document.getElementById("ending-header").textContent = ENDING.header;
-  document.getElementById("ending-kicker").textContent = ENDING.kicker;
-  document.getElementById("ending-title").textContent = ENDING.title;
-  document.getElementById("ending-text").textContent = ENDING.text;
-  document.getElementById("ending-footnote").textContent = ENDING.footnote;
+export function renderEnding(endingId = getProgress().level3.lastEnding ?? DEFAULT_ENDING) {
+  const key = ENDINGS[endingId] ? endingId : DEFAULT_ENDING;
+  const ending = ENDINGS[key];
+  document.getElementById("screen-ending").dataset.ending = key;
+  document.getElementById("ending-header").textContent = ending.header;
+  document.getElementById("ending-kicker").textContent = ending.kicker;
+  document.getElementById("ending-title").textContent = ending.title;
+  document.getElementById("ending-text").textContent = ending.text;
+  document.getElementById("ending-footnote").textContent = ending.footnote;
 }
 
 export function wireEnding() {

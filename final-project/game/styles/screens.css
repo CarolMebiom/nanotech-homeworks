@@ -103,7 +103,7 @@
 /* mission cards */
 .cards {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 14px;
   margin-top: 8px;
 }
@@ -646,10 +646,13 @@
   display: block;
 }
 
-/* level 03 v2: memristor crossbar — reuses the l3-* panel/canvas chrome;
-   l3v2-* covers the crossbar-specific controls and readouts. */
+/* level 03B: compact memristor crossbar panel (implementation classes l3v2-*).
+   Long rules are collapsible; telemetry and pulse controls use two columns. */
 .l3v2-panel {
   max-width: 360px;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 10px;
 }
 
 .l3v2-canvas {
@@ -658,23 +661,75 @@
   aspect-ratio: 1 / 1; /* 460×460 logical units; backing store scales by DPR */
 }
 
+.l3v2-quickobjective {
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.l3v2-help {
+  border: 1px solid var(--line);
+  padding: 5px 8px;
+  color: var(--dim);
+  font-size: 10px;
+}
+
+.l3v2-help summary {
+  color: var(--cyan);
+  cursor: pointer;
+  letter-spacing: 0.08em;
+}
+
+.l3v2-help[open] {
+  display: grid;
+  gap: 6px;
+}
+
+.l3v2-help .l3-section {
+  margin-top: 2px;
+}
+
 .l3v2-stage {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: bold;
   letter-spacing: 0.08em;
   color: var(--orange);
   border: 1px solid var(--line);
   border-left: 3px solid var(--orange);
-  padding: 5px 8px;
+  padding: 4px 8px;
+}
+
+.l3v2-telemetry {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 8px;
+  margin-top: 0;
+  padding: 7px 8px;
+}
+
+.l3v2-telemetry .l3-tag {
+  font-size: 9px;
+}
+
+.l3v2-telemetry .l3-stat {
+  min-width: 0;
+  font-size: 11px;
+}
+
+.l3v2-mode {
+  align-self: center;
+  text-align: right;
+  font-size: 9px !important;
 }
 
 .l3v2-alarm {
+  grid-column: 1 / -1;
   color: var(--orange);
 }
 
 .l3v2-readpath {
-  align-self: flex-start;
-  margin-top: 4px;
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: 2px;
 }
 
 .l3v2-sneak-low {
@@ -696,12 +751,13 @@
 }
 
 .l3v2-controllabel {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--dim);
+  white-space: nowrap;
 }
 
 .l3v2-cellinput {
-  width: 52px;
+  width: 48px;
   background: var(--bg);
   color: var(--ink);
   border: 1px solid var(--line);
@@ -710,12 +766,41 @@
   padding: 2px 4px;
 }
 
+.l3v2-slidergrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.l3v2-control {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.l3v2-actionrow {
+  display: flex;
+  gap: 8px;
+}
+
+.l3v2-actionrow .btn {
+  flex: 1;
+  padding-right: 8px;
+  padding-left: 8px;
+}
+
 .l3v2-polarity {
-  align-self: flex-start;
+  align-self: stretch;
 }
 
 .l3v2-pulse {
-  margin-top: 4px;
+  margin-top: 0;
+}
+
+.l3v2-panel .l3-controls {
+  margin-top: 0;
+  line-height: 1.4;
 }
 
 .l3v2-outcome-pulse {
@@ -764,6 +849,15 @@
   font-size: 42px;
   letter-spacing: 0.24em;
   text-shadow: 0 0 24px rgba(53, 224, 255, 0.45);
+}
+
+#screen-ending[data-ending="erasure"] .ending-kicker,
+#screen-ending[data-ending="erasure"] .ending-title {
+  color: var(--orange);
+}
+
+#screen-ending[data-ending="erasure"] .ending-title {
+  text-shadow: 0 0 24px rgba(255, 138, 61, 0.4);
 }
 
 .ending-text {

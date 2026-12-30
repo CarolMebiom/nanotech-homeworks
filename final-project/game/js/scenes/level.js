@@ -3,41 +3,46 @@
 import { showScene } from "../core/scenes.js";
 import { completeMission } from "../core/state.js";
 import { CUTSCENES } from "../content/cutscenes.js";
-import { MISSIONS } from "../content/missions.js";
+import { MISSIONS, missionLabel, missionVariant } from "../content/missions.js";
 import { getLevel, levelMode } from "../levels/registry.js";
-import { getCurrentMission } from "./briefing.js";
+import { getCurrentMission, getCurrentVariant } from "./briefing.js";
 import { playCutscene } from "./cutscene.js";
 
 let activeLevel = null;
 
-// Pure: which epilogue cutscene follows mission i ("after0", "after1", ...).
-export function epilogueKey(missionIndex) {
-  return "after" + missionIndex;
+// Pure: which epilogue cutscene follows the selected mission/variant.
+export function epilogueKey(missionIndex, variant = null, missions = MISSIONS) {
+  const mission = missionVariant(missions[missionIndex], variant);
+  return mission.epilogue ?? "after" + missionIndex;
 }
 
-// Pure: where the epilogue leads. The final mission gets a dedicated ending
-// panel; earlier missions return to the hub to decrypt the next one.
-export function epilogueDestination(missionIndex, missionCount = MISSIONS.length) {
-  return missionIndex === missionCount - 1 ? "ending" : "hub";
+// Pure: either final branch leads to its unlocked ending; earlier missions
+// return to the hub to decrypt the next node.
+export function epilogueDestination(missionIndex, variant = null, missions = MISSIONS) {
+  return missionVariant(missions[missionIndex], variant).ending ? "ending" : "hub";
 }
 
-// COMPLETE MISSION flow: stop the running level, record progress, play the
-// mission's epilogue cutscene, then land on its destination screen.
+// COMPLETE MISSION flow: stop the running level, record shared node progress
+// and the selected variant/ending, then play this branch's epilogue.
 export function finishMission() {
   const i = getCurrentMission();
+  const variant = getCurrentVariant();
+  const mission = missionVariant(MISSIONS[i], variant);
   stopActiveLevel();
-  completeMission(i);
+  completeMission(i, { variant: mission.variant ?? null, ending: mission.ending ?? null });
   playCutscene(
-    CUTSCENES[epilogueKey(i)],
-    `EPILOGUE // MISSION 0${i + 1} // ${MISSIONS[i].codename}`,
-    () => showScene(epilogueDestination(i))
+    CUTSCENES[epilogueKey(i, variant)],
+    `EPILOGUE // MISSION ${missionLabel(mission, i)} // ${mission.codename}`,
+    () => showScene(epilogueDestination(i, variant))
   );
 }
 
-export function openLevel(missionIndex) {
+export function openLevel(missionIndex, variant = null) {
+  stopActiveLevel();
   const mode = levelMode(missionIndex);
+  const mission = missionVariant(MISSIONS[missionIndex], variant);
   document.getElementById("level-header").textContent =
-    "MISSION 0" + (missionIndex + 1) + " // " + MISSIONS[missionIndex].codename;
+    "MISSION " + missionLabel(mission, missionIndex) + " // " + mission.codename;
   document.getElementById("level-play").style.display = mode === "play" ? "block" : "none";
   document.getElementById("level-empty").style.display = mode === "empty" ? "block" : "none";
   document.getElementById("btn-complete").disabled = true;
@@ -45,13 +50,12 @@ export function openLevel(missionIndex) {
   if (mode === "play") {
     activeLevel = getLevel(missionIndex);
     // The level module builds its own DOM inside the container; the engine
-    // only provides the mount point and the COMPLETE MISSION button.
+    // provides the mount point, COMPLETE button, and optional 03A/03B variant.
     activeLevel.start({
       container: document.getElementById("level-panels"),
       complete: document.getElementById("btn-complete"),
+      variant: mission.variant ?? null,
     });
-  } else {
-    stopActiveLevel();
   }
 }
 
@@ -63,9 +67,9 @@ export function stopActiveLevel() {
 }
 
 export function wireLevel() {
-  document
-    .getElementById("btn-launch")
-    .addEventListener("click", () => openLevel(getCurrentMission()));
+  document.getElementById("btn-launch").addEventListener("click", () => {
+    openLevel(getCurrentMission(), getCurrentVariant());
+  });
   document.getElementById("btn-abort").addEventListener("click", () => {
     stopActiveLevel();
     showScene("briefing");

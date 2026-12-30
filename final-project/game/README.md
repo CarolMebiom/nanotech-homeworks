@@ -118,49 +118,53 @@ Known prototype game-feel (flagged for review, not bugs): no gravity — balls
 glide and slow only via bounce damping; locked (merged) products are
 pass-through; start blocks use `Math.random` (no seeded `?seed=` RNG yet).
 
-## Level 03: two versions behind a flag
+## Level 03: two final paths, either completes the game
 
-Mission 03 ("CORE SEVER") has two candidate versions, chosen with the
-`?level3=v1|v2` URL query parameter (missing/unknown values fall back to `v1`;
-the flag is read each time the level mounts, so switching needs no code edit).
-The team plays both and picks one; the briefing text in
-`js/content/missions.js` still describes v1 and will be finalized after the
-choice.
+Mission 03 is one progression node with two playable final paths. Completing
+mission 02 unlocks both **03A** and **03B** cards in Mission Select; there is no
+URL version flag. Either win completes the shared three-node game and opens its
+own epilogue and ending. The other path remains unlocked for replay.
 
-### v1 — Thermal Lockout (default)
+Progress stores the shared node completion separately from per-variant 03A/03B
+completion and the latest ending. Legacy saves preserve their shared final-node
+completion without guessing which variant produced it.
+
+- `js/content/missions.js` — variant-specific cards, briefings, ending ids and
+  epilogue keys; helpers flatten the final node into two playable cards.
+- `js/levels/level03/variants.js` — canonical `03A` / `03B` ids and pure parser.
+- `js/levels/level03/index.js` — dispatches using `ctx.variant`, supplied by the
+  selected briefing. The implementation folders retain their internal `v1` /
+  `v2` names; players only see 03A / 03B.
+- `js/content/cutscenes.js` and `js/content/ending.js` — distinct resolutions.
+- `js/core/state.js` — shared unlocks, independent variant completion, latest
+  ending persistence, and legacy-save normalization.
+
+### 03A — GaN Thermal Lockout
 
 A dial-and-engage tuning level: set the drain current with the slider, watch
 the live telemetry preview, and ENGAGE to commit. The steady-state hotspot
 temperature decides the outcome — below the shutdown current HELIOS keeps
-running, inside the window the protection trips a safe shutdown (win), at or
+running, inside the window the protection trips a protected sleep (win), at or
 above the critical current no steady state exists and thermal runaway
-destroys the transistor. COMPLETE MISSION unlocks on a safe shutdown; R
-resets after a failure or replays after a win.
+destroys the transistor. COMPLETE MISSION unlocks on a safe shutdown; R resets
+after a failure or replays after a win.
 
-- `js/levels/level03/versions.js` — the `?level3=v1|v2` URL flag (pure parser).
-- `js/levels/level03/index.js` — the container: dispatches to the selected
-  version module (`VERSIONS = { v1, v2 }`); a version without a module shows
-  a placeholder panel.
-- `js/levels/level03/v1/config.js` — team-editable texts (panel, outcome
-  banners, canvas labels) + slider game data. No physics numbers here.
+The 03A ending leaves HELIOS **alive but asleep**. A bad actor can wake it
+again, so this is conditional safety rather than permanent eradication.
+
+- `js/levels/level03/v1/config.js` — team-editable texts + slider game data.
 - `js/levels/level03/v1/rules.js` — pure win-window rules + formatting.
 - `js/levels/level03/v1/hud.js` — control panel (pure `hudModel` + thin DOM).
-- `js/levels/level03/v1/index.js` — playable core: slider preview, ENGAGE
-  commit, status machine, canvas redraw on every state change.
-- `js/levels/level03/v1/render.js` — canvas cross-section (GaN → TBR interface
-  → diamond → base plate, hotspot glow at the gate's drain edge) + temperature
-  gauge with the protection-threshold marker.
-- `js/physics/level03.js` — **team-owned**: the thermal model ported from the
-  level-03 report (parameter table, Rth eq. 2, steady-state solver for eq. 3
-  with runaway detection past κc, eq. 4 thresholds, eq. 5 Arrhenius lifetime
-  ratio). Validated against the report's comparison table in
-  `tests/physics/level03.test.js`.
+- `js/levels/level03/v1/index.js` — slider preview, ENGAGE commit, status flow.
+- `js/levels/level03/v1/render.js` — GaN → TBR → diamond → base-plate
+  cross-section, hotspot glow and temperature gauge.
+- `js/physics/level03.js` — **team-owned** thermal model (Rth, steady-state
+  solver with runaway detection, thresholds and Arrhenius lifetime ratio).
 
 Controls: slider sets the current, ENGAGE commits, R resets. Telemetry is a
-preview at the set current; the shutdown/critical currents stay hidden — the
-player finds the window from the readouts.
+preview at the set current; the shutdown/critical currents stay hidden.
 
-### v2 — Memristor Core Override (`?level3=v2`)
+### 03B — Memristor Core Override
 
 A 6×6 memristor crossbar puzzle: HELIOS's claim survives as one synaptic
 weight W = G⁺ − G⁻ (start 80/20 µS) held in two target cells. Pick a cell,
@@ -168,41 +172,32 @@ set pulse voltage / polarity / width, and PULSE. Lower G⁺ and raise G⁻ in
 alternation so |W| falls to ≤ 5 µS while the total G⁺+G⁻ stays within 14% of
 its start value (a per-pulse change above 14% raises an integrity alarm;
 three alarms lose the run). Three traps wake one at a time as |W| falls:
-the integrity monitor (from the start), half-select at |W| ≤ 40 µS (above
-2.0 V the whole row/column sees V/2 and gets rewritten too — the voltage
-slider unlocks from 2.0 to 3.0 V), and sneak paths at |W| ≤ 20 µS (reads
-collect neighbour current; the telemetry becomes measured values with a
-ROW/COLUMN read-path toggle and qualitative sneak meters). COMPLETE MISSION
-unlocks on a win; R resets the crossbar.
+the integrity monitor, half-select at |W| ≤ 40 µS, and sneak paths at
+|W| ≤ 20 µS. COMPLETE MISSION unlocks on a win; R resets the crossbar.
+
+The 03B ending **permanently erases HELIOS** and the inventions it contributed
+to network and infrastructure optimization, including adaptive electric-grid
+control. Those systems must be rebuilt without it.
 
 - `js/levels/level03/v2/config.js` — team-editable texts + game rules
-  (start conductances, win/alarm limits, trap escalation points, board
-  layout, slider ranges). No physics coefficients here.
-- `js/levels/level03/v2/board.js` — board creation (seeded decoys + target
-  pair) and pair metrics (W = G⁺ − G⁻, total).
-- `js/levels/level03/v2/rules.js` — pure alarm / integrity-band / win /
-  stage / status rules + formatting.
-- `js/levels/level03/v2/hud.js` — control panel (pure `hudModel` + thin DOM):
-  telemetry, cell selector, voltage/polarity/width controls, PULSE, read-path
-  toggle, outcome banners.
-- `js/levels/level03/v2/render.js` — canvas crossbar (cells colored by
-  conductance, G⁺/G⁻ target markers, half-select tint, stage-3 read-path
-  dashes) + pure geometry/color helpers.
-- `js/levels/level03/v2/index.js` — playable core: selection, pulse commit,
-  alarm/win/stage flow, direct → measured telemetry switch.
-- `js/physics/level03v2.js` — **team-owned**: the Strukov et al. linear
-  dopant-drift model ported verbatim from the team's v2 spec (R(x), dx/dt,
-  exact constant-voltage integration, write threshold, half-select
-  pulseCrossbar, Ij = Σi Vi·Gij senseCurrent, V/2-scheme readCell).
-  Validated against the spec's known limits in
-  `tests/physics/level03v2.test.js` (0.055 V·s full-switching flux,
-  pinched sinusoidal hysteresis, ~9× low-cell timing); playability guarded
-  by `tests/levels/level03/v2/reachability.test.js` (greedy safe player wins
-  with 0 alarms; the degenerate one-pulse win is vetoed by the band).
+  (conductances, win/alarm limits, trap escalation, layout and slider ranges).
+- `js/levels/level03/v2/board.js` — seeded board and pair metrics.
+- `js/levels/level03/v2/rules.js` — pure alarm / integrity / win / stage rules.
+- `js/levels/level03/v2/hud.js` — compact control panel: a short objective,
+  closed FIELD NOTES details, two-column telemetry and grouped pulse controls.
+- `js/levels/level03/v2/render.js` — conductance crossbar with high-contrast
+  dark G+/G- badges, target borders, half-select tint and stage-3 read paths.
+- `js/levels/level03/v2/index.js` — selection, pulse commit, alarm/win/stage
+  flow and direct → measured telemetry switch.
+- `js/physics/level03v2.js` — **team-owned** Strukov linear dopant-drift model,
+  constant-voltage integration, half-select `pulseCrossbar`, sneak-path
+  `senseCurrent` and `readCell`.
 
 Controls: click a cell or set row/column, set V / polarity / width, PULSE
-applies, R resets. In stage 3 the read-path toggle switches the telemetry
-between the ROW and COLUMN sneak paths.
+applies, R resets. In stage 3 the read-path toggle switches telemetry between
+ROW and COLUMN sneak paths. Physics validation and greedy-player
+reachability remain covered by `tests/physics/level03v2.test.js` and
+`tests/levels/level03/v2/reachability.test.js`.
 
 ## Deployment (GitHub Pages)
 
